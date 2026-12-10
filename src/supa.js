@@ -2,7 +2,8 @@
 // VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (Supabase → Project Settings → API).
 import { createClient } from '@supabase/supabase-js';
 
-const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Accept the project address with or without a trailing /rest/v1 (Supabase shows both forms).
+const URL_ = String(import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, ''), KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 export const supa = URL_ && KEY ? createClient(URL_, KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true } }) : null;
 
 export const A = { session: null, me: null, admin: false };
