@@ -14,7 +14,29 @@ AVYWATCH is an independent tool, not the official forecast. Forecast data comes 
 - **Weather:** National Weather Service point forecasts for mountain locations
 - **Avalanche info** and **About & safety** pages
 
-Phases 2–4 add accounts, observations, community, certifications, the trip planner and emergency contacts (Supabase).
+## Phase 2 (accounts and observations)
+
+- **Sign in** with an emailed link (no passwords), and **profiles** with photo, bio, training and activities
+- **Observations:** map pins, time filter (24 hours to all season), report list, photos, live updates
+- **Weak layer timelines,** managed by moderators
+
+Phases 3–4 add community groups, verified certifications, moderation, the trip planner and emergency contacts.
+
+### Setting up Supabase
+
+1. In Supabase, open **SQL Editor → New query**, paste everything in `supabase/schema.sql`, and click **Run**.
+2. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to `https://avywatch.netlify.app` and add `https://avywatch.netlify.app/**` under **Redirect URLs**.
+3. In Supabase, open **Project Settings → API** and copy the **Project URL** and the **anon public** key.
+4. In Netlify, open **Project configuration → Environment variables** and add:
+   - `VITE_SUPABASE_URL` = the Project URL
+   - `VITE_SUPABASE_ANON_KEY` = the anon public key
+5. In Netlify, redeploy (**Deploys → Trigger deploy → Deploy site**).
+6. Sign in on the site once, then make yourself a moderator by running this in the SQL Editor (with your email):
+   `insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';`
+
+The anon key is designed to be public; the security rules in `schema.sql` decide what each person can read and change. Never put the **service_role** key in Netlify or GitHub.
+
+Supabase's built-in email sender is limited to a few sign-in emails per hour. Before launch, connect your own email provider under **Authentication → Emails → SMTP settings**.
 
 ## Run it on your computer
 
@@ -51,6 +73,7 @@ Edit `src/config.js`:
 - [ ] Confirm treeline elevations in `src/config.js`
 - [ ] Have the Terms and Privacy text on the About page reviewed by a lawyer
 - [ ] Check the map tile provider's usage policy for your expected traffic
+- [ ] Set up a custom email sender (SMTP) in Supabase so sign-in emails aren't rate-limited
 
 ## Tests
 
