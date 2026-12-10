@@ -101,6 +101,16 @@ create policy "authors and moderators edit" on public.observations for update us
 drop policy if exists "authors and moderators delete" on public.observations;
 create policy "authors and moderators delete" on public.observations for delete using (auth.uid() = user_id or public.is_admin());
 
+-- Newer Supabase projects don't give the website access to new tables automatically.
+-- These grants switch access on; the security rules above still decide who can see and change what.
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.weak_layers, public.observations to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+grant insert, update, delete on public.observations to authenticated;
+grant insert, update, delete on public.weak_layers to authenticated;
+grant select on public.admins to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- ---------- Photo storage ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
