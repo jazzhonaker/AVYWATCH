@@ -103,9 +103,12 @@ export async function renderTile(state, layer, z, x, y) {
 }
 
 // Elevation, slope and aspect at one point (used for the hover readout and the route checker).
+const saCache = new Map();
 export async function sampleAt(lng, lat, z = 13) {
-  const fx = lon2x(lng, z), fy = lat2y(lat, z), x = Math.floor(fx), y = Math.floor(fy);
-  const E = await demTile(z, x, y), { SL, AS } = slopeAspect(E, z, y);
+  const fx = lon2x(lng, z), fy = lat2y(lat, z), x = Math.floor(fx), y = Math.floor(fy), key = `${z}/${x}/${y}`;
+  const E = await demTile(z, x, y);
+  if (!saCache.has(key)) { saCache.set(key, slopeAspect(E, z, y)); if (saCache.size > 120) saCache.delete(saCache.keys().next().value); }
+  const { SL, AS } = saCache.get(key);
   const i = Math.min(SIZE - 1, Math.floor((fy - y) * SIZE)) * SIZE + Math.min(SIZE - 1, Math.floor((fx - x) * SIZE));
   return { ft: E[i] * 3.281, slope: SL[i], asp: ASPECTS[AS[i]] };
 }

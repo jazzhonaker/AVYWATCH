@@ -7,7 +7,7 @@ import { registerProtocol, sampleAt, bandOf, DEM_MAX_Z, SLOPE_LEGEND } from './t
 import { ratingsFor, problemColor } from './avy.js';
 
 const S = { zones: [], day: 'current', layer: 'danger', problem: -1, ver: 0, opacity: 0.5, zone: null, onZone: null };
-let map, labels = [], pins = [], tmpPin = null, pickFn = null;
+let map, labels = [], pins = [], tmpPin = null, pickFn = null, clickFn = null, wps = [], routeCoords = [];
 
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
@@ -41,6 +41,9 @@ export function initMap(container, { onZone }) {
     map.addSource('zones', { type: 'geojson', data: zonesGeo() });
     map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-opacity': 0 } });
     map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#14181c', 'line-width': 1.6, 'line-dasharray': [3, 2] } });
+    map.addSource('route', { type: 'geojson', data: routeGeo() });
+    map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 7 } });
+    map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#14181c', 'line-width': 3.5 } });
     refreshZones();
   });
   wireControls();
@@ -173,6 +176,7 @@ function wireControls() {
   map.on('mousemove', (e) => read(e.lngLat));
   map.on('click', async (e) => {
     read(e.lngLat);
+    if (clickFn && !pickFn) { clickFn(e.lngLat); return; }
     if (pickFn) { const fn = pickFn; try { const q = await sampleAt(e.lngLat.lng, e.lngLat.lat); const z = zoneAt(e.lngLat.lng, e.lngLat.lat); fn({ lng: e.lngLat.lng, lat: e.lngLat.lat, ...q, zone: z }); } catch (err) { fn({ lng: e.lngLat.lng, lat: e.lngLat.lat, ft: null, slope: null, asp: null, zone: zoneAt(e.lngLat.lng, e.lngLat.lat) }); } return; }
     const hit = map.queryRenderedFeatures(e.point, { layers: ['zones-fill'] })[0];
     if (hit && S.onZone && String(hit.properties.id) !== S.zone) S.onZone(String(hit.properties.id));
@@ -205,3 +209,14 @@ export function setPins(list) {
 }
 export function setTempPin(p) { if (tmpPin) { tmpPin.remove(); tmpPin = null; } if (p && map) tmpPin = new maplibregl.Marker({ element: pinEl('#14181c', 'Your new pin', true), anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map); }
 export function setPickHandler(fn) { pickFn = fn; $('mapbox').classList.toggle('picking', !!fn); if (fn) $('mread').innerHTML = '<b>Click the map to place your pin.</b> Pan and zoom first if you need to.'; }
+
+// ---------- Used by Plan a trip ----------
+const routeGeo = () => ({ type: 'FeatureCollection', features: routeCoords.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: routeCoords } }] : [] });
+export function setClickHandler(fn) { clickFn = fn; $('mapbox').classList.toggle('picking', !!fn); }
+export function setRoute(points) {
+  routeCoords = points.map((p) => [p.lng, p.lat]);
+  if (map && map.getSource('route')) map.getSource('route').setData(routeGeo());
+  wps.forEach((m) => m.remove()); wps = [];
+  if (!map) return;
+  wps = points.map((p, i) => { const el = document.createElement('div'); el.className = 'wp'; el.textContent = i === 0 ? 'S' : i === points.length - 1 ? 'E' : String(i + 1); return new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map); });
+}
