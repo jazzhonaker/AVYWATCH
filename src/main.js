@@ -1,0 +1,89 @@
+import './style.css';
+import { $, esc, L, lvl, ADV, ELEV, cleanHtml, fmtTime } from './util.js';
+import { OFFICIAL_URL } from './config.js';
+import { loadZones, loadForecast, ratingsFor, problemColor } from './avy.js';
+import { initMap, setZones, setDay, setSelected, goHome, refreshLegend } from './map.js';
+import { rose, scale, sceneArt } from './draw.js';
+import { showWeather, setDiscussion } from './weather.js';
+import { initLearn } from './learn.js';
+
+let zones = [], zone = null, day = 'current';
+const LIK = ['Unlikely', 'Possible', 'Likely', 'Very likely', 'Almost certain'];
+const SIZE = ['Small', 'Large', 'Very large', 'Historic'];
+const sizeIdx = (d) => Math.max(0, Math.min(3, Math.floor(d) - 1));
+const cur = () => zones.find((z) => z.id === zone);
+
+// ---------- Forecast page ----------
+function drawChips() {
+  $('chips').innerHTML = zones.map((z) => { const w = Math.max(...ratingsFor(z, day)); return `<button data-z="${esc(z.id)}" aria-pressed="${z.id === zone}"><span class="dot" style="background:${lvl(w).c}"></span>${esc(z.name)} · ${lvl(w).name}</button>`; }).join('');
+}
+function drawBar(w) {
+  $('dbar').innerHTML = L.slice(1).map((l) => `<div class="${l.n === w ? 'on' : ''}" style="background:${l.c};color:${l.t}" title="${l.n} ${l.name}"><span>${l.n}</span><span class="nm">${l.name}</span></div>`).join('');
+  $('dbar').setAttribute('aria-label', `Danger scale; selected zone is ${w} ${lvl(w).name}`);
+}
+function drawSummary() {
+  const z = cur(); if (!z) return;
+  const f = z.forecast, r = ratingsFor(z, day), w = Math.max(...r);
+  $('title').textContent = 'Avalanche forecast · ' + z.name;
+  $('issued').textContent = f && f.published ? `Issued ${fmtTime(f.published)}${f.expires ? ' · expires ' + fmtTime(f.expires) : ''}${f.author ? ' · ' + f.author : ''}` : (z.offSeason ? 'Off season: no regular forecasts right now.' : 'Loading the latest forecast…');
+  $('zname').textContent = z.name + (day === 'current' ? ' · today' : ' · tomorrow');
+  const b = $('biglvl'); b.textContent = w + ' · ' + lvl(w).name; b.style.background = lvl(w).c; b.style.color = lvl(w).t;
+  $('bigtxt').textContent = ADV[w];
+  const band = (pts, l, ty) => `<polygon points="${pts}" fill="${lvl(l).c}" stroke="var(--card)" stroke-width="2"/><text x="100" y="${ty}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="${lvl(l).t}">${l || '–'}</text>`;
+  $('mtn').innerHTML = band('100,8 131,55 69,55', r[0], 47) + band('69,55 131,55 161,100 39,100', r[1], 84) + band('39,100 161,100 192,146 8,146', r[2], 129);
+  $('erows').innerHTML = r.map((l, i) => `<div class="erow"><div class="sw" style="background:${lvl(l).c};color:${lvl(l).t}">${l || '–'}</div><div><b>${lvl(l).name}</b><br><span>${ELEV[i]}</span></div></div>`).join('');
+  $('offlink').href = z.link || z.centerLink || OFFICIAL_URL;
+  $('bline').innerHTML = f && f.bottomLine ? cleanHtml(f.bottomLine) : esc(z.travelAdvice || 'Bottom line not available.');
+  $('disc').innerHTML = f ? (f.discussion ? cleanHtml(f.discussion) : '<p class="mute">No discussion in this forecast.</p>') : '<p class="mute">Loading…</p>';
+  const probs = (f && f.problems) || [];
+  $('plist').innerHTML = probs.length ? probs.map((p, i) => `<article class="card prob"><div class="ptag"><i class="dot" style="display:inline-block;background:${problemColor(p.name, i)};vertical-align:-1px"></i> Problem ${i + 1}</div><h3 style="margin:0">${esc(p.name)}</h3>
+    <div class="ptop">${rose(p)}<div><div class="ptag">Likelihood: <b style="color:var(--ink)">${esc(p.likelihoodText || LIK[p.likelihood])}</b></div>${scale(LIK, (j) => j === p.likelihood)}
+    ${p.size ? `<div class="ptag" style="margin-top:12px">Size: <b style="color:var(--ink)">D${p.size[0]}${p.size[1] !== p.size[0] ? '–D' + p.size[1] : ''} (${SIZE[sizeIdx(p.size[0])].toLowerCase()}${p.size[1] !== p.size[0] ? ' to ' + SIZE[sizeIdx(p.size[1])].toLowerCase() : ''})</b></div>${scale(SIZE, (j) => j >= sizeIdx(p.size[0]) && j <= sizeIdx(p.size[1]))}` : ''}</div></div>
+    ${p.discussion ? `<div class="prose small">${cleanHtml(p.discussion)}</div>` : ''}</article>`).join('') : `<p class="mute">${f ? 'No avalanche problems listed in this forecast.' : 'Loading…'}</p>`;
+  drawBar(w); drawChips(); refreshLegend();
+  setDiscussion(f && f.weather);
+}
+function pick(id, fly = true) { zone = id; try { localStorage.setItem('avy-zone', id); } catch (e) {} setSelected(id, fly); drawSummary(); }
+
+async function start() {
+  document.querySelectorAll('.dscale').forEach((d) => { d.innerHTML = L.slice(1).map((l) => `<div style="background:${l.c};color:${l.t}"><b>${l.n} · ${l.name}</b>${ADV[l.n]}</div>`).join(''); });
+  initMap($('map'), { onZone: (id) => pick(id, false) });
+  $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.z); });
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { day = b.dataset.day; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b)); setDay(day); drawSummary(); }));
+  $('showprob').addEventListener('click', () => { document.querySelector('[data-l=problems]').click(); $('mapbox').scrollIntoView({ block: 'center' }); });
+  drawBar(0);
+  try {
+    zones = await loadZones();
+    if (!zones.length) throw new Error('no zones');
+    let saved = null; try { saved = localStorage.getItem('avy-zone'); } catch (e) {}
+    zone = zones.some((z) => z.id === saved) ? saved : zones[0].id;
+    setZones(zones); setSelected(zone, false); goHome(); drawSummary();
+    await Promise.all(zones.map((z) => loadForecast(z).catch(() => null)));
+    setZones(zones); drawSummary();
+  } catch (e) {
+    $('issued').textContent = '';
+    $('disc').innerHTML = $('plist').innerHTML = '';
+    $('bline').innerHTML = `<span class="err" style="display:block">Couldn't load the forecast from avalanche.org right now. Read it directly at <a href="${OFFICIAL_URL}">avalanche.org</a>.</span>`;
+  }
+}
+
+// ---------- Pages ----------
+const VIEWS = { f: 'vF', w: 'vW', l: 'vL', a: 'vA' };
+function route() {
+  const h = location.hash.slice(1), v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : 'f';
+  for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
+  const key = { f: 'forecast', w: 'weather', l: 'learn', a: 'about' }[v];
+  document.querySelectorAll('nav[aria-label=Main] a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + key));
+  document.querySelectorAll('nav[aria-label=Main] a[aria-current]').forEach((a) => a.setAttribute('aria-current', 'page'));
+  if (v === 'w') showWeather();
+  const el = h && h !== key && document.getElementById(h);
+  requestAnimationFrame(() => (el ? el.scrollIntoView() : window.scrollTo(0, 0)));
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.ph'); if (b && b.dataset.src) { $('lbimg').src = b.dataset.src; $('lbox').hidden = false; } });
+$('lbox').addEventListener('click', () => { $('lbox').hidden = true; });
+
+sceneArt();
+initLearn();
+addEventListener('hashchange', route);
+route();
+start();

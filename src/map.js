@@ -1,0 +1,170 @@
+// The 3D topo map: real terrain, a blue-gray topo base, forecast zones and the computed overlays.
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { HOME, DEM_TILES, TOPO_TILES, TOPO_ATTRIBUTION } from './config.js';
+import { $, esc, L, ELEV } from './util.js';
+import { registerProtocol, sampleAt, bandOf, DEM_MAX_Z, SLOPE_LEGEND } from './tiles.js';
+import { ratingsFor, problemColor } from './avy.js';
+
+const S = { zones: [], day: 'current', layer: 'danger', problem: -1, ver: 0, opacity: 0.5, zone: null, onZone: null };
+let map, labels = [];
+
+const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+
+export function initMap(container, { onZone }) {
+  S.onZone = onZone;
+  registerProtocol(maplibregl, () => S);
+  map = new maplibregl.Map({
+    container,
+    style: {
+      version: 8,
+      sources: {
+        topo: { type: 'raster', tiles: TOPO_TILES, tileSize: 256, maxzoom: 17, attribution: TOPO_ATTRIBUTION },
+        dem: { type: 'raster-dem', tiles: [DEM_TILES], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+        shade: { type: 'raster-dem', tiles: [DEM_TILES], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+      },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': '#c9d5e0' } },
+        // Topo base, desaturated and tinted toward blue-gray
+        { id: 'topo', type: 'raster', source: 'topo', paint: { 'raster-saturation': -0.75, 'raster-contrast': 0.05, 'raster-brightness-max': 0.92, 'raster-brightness-min': 0.12, 'raster-hue-rotate': 0 } },
+        { id: 'tint', type: 'background', paint: { 'background-color': '#7f9ab4', 'background-opacity': 0.16 } },
+        { id: 'hill', type: 'hillshade', source: 'shade', paint: { 'hillshade-shadow-color': '#2c3e50', 'hillshade-highlight-color': '#ffffff', 'hillshade-exaggeration': 0.35 } },
+      ],
+    },
+    center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing, maxPitch: 80,
+    attributionControl: { compact: true },
+  });
+  map.setTerrain({ source: 'dem', exaggeration: 1.3 });
+  map.on('load', () => {
+    map.addSource('avy', { type: 'raster', tiles: [tileUrl()], tileSize: 256, maxzoom: DEM_MAX_Z });
+    map.addLayer({ id: 'avy', type: 'raster', source: 'avy', paint: { 'raster-opacity': S.opacity, 'raster-fade-duration': 0 } });
+    map.addSource('zones', { type: 'geojson', data: zonesGeo() });
+    map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-opacity': 0 } });
+    map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#14181c', 'line-width': 1.6, 'line-dasharray': [3, 2] } });
+    refreshZones();
+  });
+  wireControls();
+  return map;
+}
+
+const tileUrl = () => `avy://${S.layer === 'terrain' ? 'none' : S.layer}/${S.ver}/{z}/{x}/{y}`;
+const zonesGeo = () => ({ type: 'FeatureCollection', features: S.zones.map((z) => ({ type: 'Feature', properties: { id: z.id, name: z.name }, geometry: z.geometry })) });
+
+function redrawTiles() {
+  S.ver++;
+  const src = map && map.getSource('avy');
+  if (src) src.setTiles([tileUrl()]);
+  if (map && map.getLayer('avy')) map.setLayoutProperty('avy', 'visibility', S.layer === 'terrain' ? 'none' : 'visible');
+  drawLegend();
+}
+
+function refreshZones() {
+  if (!map || !map.getSource('zones')) return;
+  map.getSource('zones').setData(zonesGeo());
+  map.setPaintProperty('zones-line', 'line-width', ['case', ['==', ['get', 'id'], S.zone || ''], 3.5, 1.6]);
+  labels.forEach((m) => m.remove());
+  labels = S.zones.map((z) => {
+    const el = document.createElement('button');
+    el.className = 'zl' + (z.id === S.zone ? ' sel' : ''); el.type = 'button'; el.textContent = z.name;
+    el.addEventListener('click', () => S.onZone && S.onZone(z.id));
+    return new maplibregl.Marker({ element: el }).setLngLat(labelPoint(z.geometry)).addTo(map);
+  });
+}
+
+// A point inside the zone for its label: the middle of the outline's bounding box, nudged to a vertex if needed.
+function labelPoint(g) {
+  const ring = g.type === 'MultiPolygon' ? g.coordinates[0][0] : g.coordinates[0];
+  let a = [180, 90, -180, -90]; for (const [x, y] of ring) { a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }
+  return [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2];
+}
+
+export function zonesBounds(zones) {
+  let a = [180, 90, -180, -90];
+  for (const z of zones) { const polys = z.geometry.type === 'MultiPolygon' ? z.geometry.coordinates : [z.geometry.coordinates]; for (const p of polys) for (const [x, y] of p[0]) a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }
+  return [[a[0], a[1]], [a[2], a[3]]];
+}
+
+export function setZones(zones) { S.zones = zones; refreshZones(); redrawTiles(); }
+export function setDay(day) { S.day = day; redrawTiles(); }
+export function setSelected(id, fly) {
+  S.zone = id; refreshZones();
+  const z = S.zones.find((x) => x.id === id);
+  if (fly && z && map) map.fitBounds(zonesBounds([z]), { padding: 60, pitch: map.getPitch(), bearing: map.getBearing(), duration: 900 });
+}
+export function goHome() { if (!map) return; if (S.zones.length) map.fitBounds(zonesBounds(S.zones), { padding: 50, pitch: HOME.pitch, bearing: 0, duration: 900 }); else map.flyTo({ ...HOME }); }
+export function getMap() { return map; }
+
+function drawLegend() {
+  const zone = S.zones.find((z) => z.id === S.zone) || S.zones[0];
+  const probs = (zone && zone.forecast && zone.forecast.problems) || [];
+  $('pfil').hidden = S.layer !== 'problems';
+  $('pfil').innerHTML = '<option value="-1">All of today\'s problems</option>' + probs.map((p, i) => `<option value="${i}"${i === S.problem ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('layName').textContent = '· ' + { danger: 'Danger', problems: 'Problem terrain', slope: 'Slope angle', terrain: 'Terrain' }[S.layer];
+  $('mleg').innerHTML = S.layer === 'danger' ? L.slice(1, 5).map((l) => `<div><i style="background:${l.c}"></i>${l.n} ${l.name}</div>`).join('') + '<div class="w">Colored by elevation band</div>'
+    : S.layer === 'problems' ? (probs.length ? probs.map((p, i) => `<div class="w"><i style="background:${problemColor(p.name, i)}"></i>${esc(p.name)}</div>`).join('') + '<div class="w">Slopes 30°+ on each problem\'s aspects and elevations. Striped where problems overlap.</div>' : '<div class="w">No avalanche problems listed for this zone.</div>')
+    : S.layer === 'slope' ? SLOPE_LEGEND.map(([c, t]) => `<div><i style="background:${c}"></i>${t}</div>`).join('') : '<div class="w">Topo base with shaded relief</div>';
+}
+export function refreshLegend() { drawLegend(); }
+
+function compass() {
+  const b = map.getBearing(), face = ((b % 360) + 360) % 360;
+  $('dial').setAttribute('transform', `rotate(${(-b).toFixed(2)} 50 50)`);
+  $('hdg').textContent = `${DIRS[Math.round(face / 22.5) % 16]} · ${Math.round(face) % 360}°`;
+}
+
+function wireControls() {
+  $('ticks').innerHTML = Array.from({ length: 36 }, (_, i) => { if (i % 9 === 0) return ''; const a = (i * 10 * Math.PI) / 180, r0 = i % 3 === 0 ? 36 : 39; return `<line x1="${(50 + r0 * Math.sin(a)).toFixed(2)}" y1="${(50 - r0 * Math.cos(a)).toFixed(2)}" x2="${(50 + 42 * Math.sin(a)).toFixed(2)}" y2="${(50 - 42 * Math.cos(a)).toFixed(2)}" stroke="${i % 3 === 0 ? '#8d98a2' : '#4a545d'}" stroke-width="${i % 3 === 0 ? 1.6 : 1}"/>`; }).join('');
+  map.on('rotate', compass); map.on('load', compass);
+  $('comp').addEventListener('click', () => map.easeTo({ bearing: 0, duration: 500 }));
+  $('zin').addEventListener('click', () => map.zoomIn());
+  $('zout').addEventListener('click', () => map.zoomOut());
+  $('rl').addEventListener('click', () => map.easeTo({ bearing: map.getBearing() - 45, duration: 400 }));
+  $('rr').addEventListener('click', () => map.easeTo({ bearing: map.getBearing() + 45, duration: 400 }));
+  $('zreset').addEventListener('click', goHome);
+  document.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    map.easeTo({ pitch: b.dataset.m === '2d' ? 0 : 55, duration: 600 });
+  }));
+  document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
+    S.layer = b.dataset.l; document.querySelectorAll('[data-l]').forEach((x) => x.setAttribute('aria-pressed', x === b)); redrawTiles();
+  }));
+  $('pfil').addEventListener('change', (e) => { S.problem = +e.target.value; redrawTiles(); });
+  $('opac').addEventListener('input', (e) => { S.opacity = +e.target.value; if (map.getLayer('avy')) map.setPaintProperty('avy', 'raster-opacity', S.opacity); });
+  const setLay = (open) => { $('laybtn').setAttribute('aria-expanded', open); $('laybody').hidden = !open; };
+  setLay(!matchMedia('(max-width: 700px)').matches);
+  $('laybtn').addEventListener('click', () => setLay($('laybtn').getAttribute('aria-expanded') !== 'true'));
+
+  // Trackpad: a sideways two-finger swipe rotates (vertical scroll and pinch still zoom).
+  const box = map.getCanvasContainer();
+  box.addEventListener('wheel', (e) => {
+    if (e.ctrlKey) return;
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2;
+    if (sideways || e.shiftKey) { e.preventDefault(); e.stopPropagation(); map.setBearing(map.getBearing() + (e.deltaX || e.deltaY) * 0.25); }
+  }, { capture: true, passive: false });
+  // Safari trackpad rotate gesture
+  let g0 = 0;
+  box.addEventListener('gesturestart', (e) => { e.preventDefault(); g0 = e.rotation; });
+  box.addEventListener('gesturechange', (e) => { e.preventDefault(); map.setBearing(map.getBearing() - (e.rotation - g0)); g0 = e.rotation; });
+
+  // Hover / tap readout
+  let pending = null, busy = false;
+  const read = async (ll) => {
+    if (busy) { pending = ll; return; } busy = true;
+    try {
+      const q = await sampleAt(ll.lng, ll.lat), band = bandOf(q.ft);
+      const hit = map.queryRenderedFeatures(map.project(ll), { layers: ['zones-fill'] })[0];
+      const zone = hit && S.zones.find((z) => z.id === String(hit.properties.id));
+      let html = `<b>${Math.round(q.ft).toLocaleString()} ft</b> · ${q.slope}° · ${q.asp}-facing`;
+      if (zone) { const r = ratingsFor(zone, S.day)[band]; html += `<br>${esc(zone.name)} · ${ELEV[band].toLowerCase()} · <span style="background:${L[r].c};color:${L[r].t};padding:1px 6px;border-radius:4px;font-weight:600">${r} ${L[r].name}</span>`; }
+      else html += '<br><span style="color:#9aa6b1">Outside forecast zones</span>';
+      $('mread').innerHTML = html;
+    } catch (e) { /* tile not loaded yet */ }
+    busy = false; if (pending) { const p = pending; pending = null; read(p); }
+  };
+  map.on('mousemove', (e) => read(e.lngLat));
+  map.on('click', (e) => {
+    read(e.lngLat);
+    const hit = map.queryRenderedFeatures(e.point, { layers: ['zones-fill'] })[0];
+    if (hit && S.onZone && String(hit.properties.id) !== S.zone) S.onZone(String(hit.properties.id));
+  });
+}
