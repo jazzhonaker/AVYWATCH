@@ -31,3 +31,33 @@
 .big .lvl+div{flex:1 1 220px}
 /* Phones: let MapLibre own every touch on the map (pinch to zoom, two fingers to rotate and tilt) */
 .mapbox,.mapbox .maplibregl-canvas{touch-action:none}
+
+/* ---------- Header menu ---------- */
+.menubtn{display:none;margin-left:auto;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:500}
+nav[aria-label=Main] a{flex:none;white-space:nowrap;text-align:center}
+@media(max-width:1100px){
+  header .wrap{flex-wrap:nowrap}
+  .menubtn{display:inline-flex}
+  nav[aria-label=Main]{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:8px max(5vw,16px) 14px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.18)}
+  nav[aria-label=Main].open{display:flex}
+  nav[aria-label=Main] a{padding:12px 14px;border-radius:12px;text-align:left}
+  nav[aria-label=Main] a.me{padding:8px 14px 8px 8px}
+}
+
+/* ---------- Even button groups, text centered ---------- */
+.tabs,.rng,.seg{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.tabs button,.rng button,.seg button,.zchips button,.ghost,.go,.pickbtn,.toc a{text-align:center;justify-content:center;align-items:center}
+.tabs button,.rng button,.seg button{display:flex;padding-inline:8px;line-height:1.2}
+.zchips button{justify-content:center}
+.dbar div{text-align:center}
+@media(max-width:600px){
+  .rng{width:100%;border-radius:16px}
+  .rng button{border-radius:12px;font-size:14px;padding:8px 4px;min-height:44px}
+  .tabs{width:100%}
+  .top{flex-direction:column;align-items:stretch}
+  .obs-top{flex-direction:column;align-items:stretch}
+  .flt{flex-wrap:wrap}.flt h2{flex:1 1 100%}
+  .zchips{display:grid;grid-template-columns:1fr 1fr}
+}
+.laybody .seg[aria-label='Map layer']{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.wp{width:24px;height:24px;border-radius:50%;background:#14181c;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 11px/1 Barlow,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}

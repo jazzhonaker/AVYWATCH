@@ -13,7 +13,8 @@
 <body>
 <header><div class="wrap">
   <a class="brand" href="#forecast"><svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bd5"/><stop offset="1" stop-color="#2f6fb0"/></linearGradient></defs><circle cx="26" cy="7" r="4" fill="#F7941E"/><path d="M1 27 12 7l6 10 4-5 11 15z" fill="url(#lg)"/><path d="M12 7l3.4 5.8-2 1.2-1.4-1.6-1.6 1.6-1.6-1z" fill="#fff"/></svg>AVYWATCH <small>Central Cascades</small></a>
-  <nav class="scroll" aria-label="Main"><a href="#forecast">Forecast</a><a href="#weather">Weather</a><a href="#obs">Observations</a><a href="#learn">Avalanche info</a><a href="#about">About &amp; safety</a><a href="#profile" class="me" id="meLink" hidden><span id="meAv"></span><span id="meTxt">Sign in</span></a></nav>
+  <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="mainnav"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Menu</span></button>
+  <nav aria-label="Main" id="mainnav"><a href="#forecast">Forecast</a><a href="#plan">Plan a trip</a><a href="#weather">Weather</a><a href="#obs">Observations</a><a href="#learn">Avalanche info</a><a href="#community">Community</a><a href="#about">About &amp; safety</a><a href="#profile" class="me" id="meLink" hidden><span id="meAv"></span><span id="meTxt">Sign in</span></a></nav>
 </div></header>
 <div class="demo" id="srcbar">Forecast from the <b>Central Oregon Avalanche Center</b> via <a href="https://www.avalanche.org">avalanche.org</a>. Always read the official forecast before going into avalanche terrain.</div>
 
@@ -80,6 +81,34 @@
 <section class="band"><div class="wrap">
   <h2>North American avalanche danger scale</h2>
   <div class="dscale"></div>
+</div></section>
+</main>
+
+<main id="vN" hidden>
+<section class="band scene" style="padding-bottom:0"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap" style="padding-bottom:96px"><h1>Plan a trip</h1><p class="mute lead" style="margin-bottom:0">Draw your route to check it against the forecast, then save a trip plan with a check-in time and your emergency contacts.</p>
+  <div class="ptool"><button class="ghost on" type="button" id="rdraw" aria-pressed="true">Drawing route: click the map</button><button class="ghost" type="button" id="rundo">Undo point</button><button class="ghost" type="button" id="rclear">Clear route</button>
+  <label class="small" style="display:flex;gap:8px;align-items:center;margin-left:auto">Trip day<select id="rday"><option value="current">Today</option><option value="tomorrow">Tomorrow</option></select></label></div></div></section>
+<section class="band" style="padding-top:0;margin-top:-80px;position:relative"><div class="wrap">
+  <div id="slotP"></div>
+  <p class="mhint">Click the map to add points along your route, in order. Use the <b>Problems</b> layer to see today's problem terrain while you draw. The check uses real elevation data, but always look at the terrain around your route yourself.</p>
+</div></section>
+<section class="band" style="padding-top:8px"><div class="wrap" id="rout"><div class="card"><h2 style="margin:0">Route check</h2><p class="mute" style="margin:6px 0 0">Add at least two points on the map to check a route.</p></div></div></section>
+<section class="band alt" id="tplan"><div class="wrap" style="max-width:900px">
+  <h2>Trip plan &amp; check-in</h2>
+  <p class="mute lead">Save your plan and the time you expect to be back. Start the trip when you leave and check in when you're out. Trip plans and emergency contacts are private to you.</p>
+  <p class="sos">In an emergency, call 911. In Oregon, 911 dispatch reaches county search and rescue.</p>
+  <form id="tform" class="card" style="gap:12px">
+    <label>Trip name<input id="tname" maxlength="80" placeholder="e.g. Tumalo Mountain tour" required></label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px"><label>Date<input type="date" id="tdate" required></label><label>Leaving at<input type="time" id="tstart" required></label><label>Back by<input type="time" id="tdue" required></label></div>
+    <label>Who's going<input id="tparty" maxlength="200" placeholder="Names of everyone in your party"></label>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:4px">Emergency contacts for this trip</div><div class="tags" id="tcon"></div></div>
+    <label>Notes for your contacts<textarea id="tnotes" maxlength="1000" placeholder="Where you'll park, vehicle, bail-out options, gear…"></textarea></label>
+    <div class="small mute" id="troute">No route attached. Draw one on the map above to include it.</div>
+    <button class="go">Save trip plan</button><div class="small mute" id="tstat" role="status"></div>
+  </form>
+  <h3 style="margin-top:28px">My trips</h3>
+  <div id="tlist" style="display:grid;gap:12px"><p class="mute">No trips yet.</p></div>
+  <p class="small mute">Automatic overdue alerts to your emergency contacts will arrive with the AVYWATCH app. For now, use <b>Copy trip plan</b> and send it to your contact before you leave.</p>
 </div></section>
 </main>
 
@@ -150,6 +179,24 @@
   <label>Email<input type="email" id="semail" required autocomplete="email"></label>
   <div style="display:flex;gap:8px"><button class="go">Send sign-in link</button><button class="ghost" type="button" id="scancel">Cancel</button></div>
   <div class="small mute" id="sstat" role="status"></div></form></div>
+
+<main id="vC" hidden>
+<section class="band scene" style="padding-bottom:0"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap" style="padding-bottom:90px"><h1>Community</h1><p class="mute lead">Talk conditions, plan trips and find partners. Never travel in avalanche terrain alone.</p></div></section>
+<section class="band" style="padding-top:0;margin-top:-50px;position:relative"><div class="wrap cgrid">
+  <aside style="display:grid;gap:16px">
+    <div class="card"><h3>Groups</h3><nav class="glist" id="glist" aria-label="Groups"></nav>
+      <button class="ghost" id="gnew" type="button" style="width:100%;margin-top:10px">Create a group</button>
+      <form id="gform" hidden style="margin-top:12px"><label>Group name<input id="gname" maxlength="60" required></label><label>What is it for?<textarea id="gdesc" maxlength="300" style="min-height:80px"></textarea></label><label>Home zone<select id="gzone"><option value="">Whole region</option></select></label><button class="go">Create group</button><div class="small mute" id="gstat" role="status"></div></form></div>
+    <div class="card safety"><h3>Finding partners safely</h3><ul>
+      <li>Meet in town or at the trailhead before committing to a trip.</li>
+      <li>Ask about training, experience and gear: beacon, shovel, probe.</li>
+      <li>Agree on the plan, turnaround time and terrain limits together.</li>
+      <li>Do a beacon check at the trailhead, every time.</li>
+      <li>Leave your plan with someone at home.</li></ul></div>
+  </aside>
+  <div id="gmain" style="display:grid;gap:16px"><p class="mute">Loading community…</p></div>
+</div></section>
+</main>
 
 <main id="vL" hidden>
 <style>

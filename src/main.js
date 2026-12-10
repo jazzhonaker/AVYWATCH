@@ -6,6 +6,8 @@ import { initMap, setZones, setDay, setSelected, goHome, refreshLegend, moveMap 
 import { initAuth } from './supa.js';
 import { initObservations, setActive as setObsActive, setZoneOptions } from './observations.js';
 import { initAccount, renderProfile } from './account.js';
+import { initCommunity, showCommunity, setZoneOptionsCommunity } from './community.js';
+import { initPlan, showPlan, setPlanDay } from './plan.js';
 import { rose, scale, sceneArt } from './draw.js';
 import { showWeather, setDiscussion } from './weather.js';
 import { initLearn } from './learn.js';
@@ -52,7 +54,7 @@ async function start() {
   document.querySelectorAll('.dscale').forEach((d) => { d.innerHTML = L.slice(1).map((l) => `<div style="background:${l.c};color:${l.t}"><b>${l.n} · ${l.name}</b>${ADV[l.n]}</div>`).join(''); });
   try { initMap($('map'), { onZone: (id) => pick(id, false) }); } catch (e) { console.error('Map failed to start', e); $('mread').textContent = 'The 3D map could not start on this device.'; }
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.z); });
-  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { day = b.dataset.day; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b)); setDay(day); drawSummary(); }));
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { day = b.dataset.day; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b)); setDay(day); setPlanDay(day); drawSummary(); }));
   $('showprob').addEventListener('click', () => { document.querySelector('[data-l=problems]').click(); $('mapbox').scrollIntoView({ block: 'center' }); });
   drawBar(0);
   try {
@@ -60,7 +62,7 @@ async function start() {
     if (!zones.length) throw new Error('no zones');
     let saved = null; try { saved = localStorage.getItem('avy-zone'); } catch (e) {}
     zone = zones.some((z) => z.id === saved) ? saved : zones[0].id;
-    setZones(zones); setSelected(zone, false); goHome(); drawSummary(); setZoneOptions(zones);
+    setZones(zones); setSelected(zone, false); goHome(); drawSummary(); setZoneOptions(zones); setZoneOptionsCommunity(zones);
     await Promise.all(zones.map((z) => loadForecast(z).catch(() => null)));
     setZones(zones); drawSummary();
   } catch (e) {
@@ -71,22 +73,26 @@ async function start() {
 }
 
 // ---------- Pages ----------
-const VIEWS = { f: 'vF', w: 'vW', o: 'vO', l: 'vL', a: 'vA', p: 'vP' };
+const VIEWS = { f: 'vF', n: 'vN', w: 'vW', o: 'vO', l: 'vL', c: 'vC', a: 'vA', p: 'vP' };
 let view = null;
 function route() {
   const h = location.hash.slice(1);
-  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h.startsWith('obs') ? 'o' : (h === 'profile' || h.startsWith('p-')) ? 'p' : 'f';
+  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h === 'plan' ? 'n' : h.startsWith('obs') ? 'o' : (h === 'community' || h.startsWith('g-')) ? 'c' : (h === 'profile' || h.startsWith('p-')) ? 'p' : 'f';
   const prev = view; view = v;
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
-  const key = { f: 'forecast', w: 'weather', o: 'obs', l: 'learn', a: 'about', p: 'profile' }[v];
+  const key = { f: 'forecast', n: 'plan', w: 'weather', o: 'obs', l: 'learn', c: 'community', a: 'about', p: 'profile' }[v];
+  $('mainnav').classList.remove('open'); $('menubtn').setAttribute('aria-expanded', 'false');
   document.querySelectorAll('nav[aria-label=Main] a').forEach((a) => a.toggleAttribute('aria-current', false));
   const cur = document.querySelector(`nav[aria-label=Main] a[href="#${key}"]`); if (cur && (v !== 'p' || h === 'profile')) cur.setAttribute('aria-current', 'page');
-  if (v === 'o' || v === 'f') moveMap($(v === 'o' ? 'slotO' : 'slotF'));
+  if (v === 'o' || v === 'f' || v === 'n') moveMap($(v === 'o' ? 'slotO' : v === 'n' ? 'slotP' : 'slotF'));
+  if (prev === 'n' && v !== 'n') showPlan(false);
+  if (v === 'n') showPlan(true);
+  showCommunity(v === 'c', h);
   if (prev === 'o' && v !== 'o') setObsActive(false);
   if (v === 'o' && prev !== 'o') setObsActive(true);
   if (v === 'w') showWeather();
   if (v === 'p') renderProfile();
-  const el = h && h !== key && !h.startsWith('p-') && document.getElementById(h);
+  const el = h && h !== key && !h.startsWith('p-') && !h.startsWith('g-') && document.getElementById(h);
   requestAnimationFrame(() => (el ? el.scrollIntoView() : window.scrollTo(0, 0)));
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('.ph'); if (b && b.dataset.src) { $('lbimg').src = b.dataset.src; $('lbox').hidden = false; } });
@@ -96,6 +102,9 @@ sceneArt();
 initLearn();
 initObservations(() => zones);
 initAccount(() => zones);
+initCommunity(() => zones);
+initPlan((d) => { day = d; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.day === d)); setDay(d); drawSummary(); });
+$('menubtn').addEventListener('click', () => { const o = !$('mainnav').classList.contains('open'); $('mainnav').classList.toggle('open', o); $('menubtn').setAttribute('aria-expanded', String(o)); });
 initAuth();
 addEventListener('hashchange', route);
 route();
