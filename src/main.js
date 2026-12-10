@@ -2,7 +2,10 @@ import './style.css';
 import { $, esc, L, lvl, ADV, ELEV, cleanHtml, fmtTime } from './util.js';
 import { OFFICIAL_URL } from './config.js';
 import { loadZones, loadForecast, ratingsFor, problemColor } from './avy.js';
-import { initMap, setZones, setDay, setSelected, goHome, refreshLegend } from './map.js';
+import { initMap, setZones, setDay, setSelected, goHome, refreshLegend, moveMap } from './map.js';
+import { initAuth } from './supa.js';
+import { initObservations, setActive as setObsActive, setZoneOptions } from './observations.js';
+import { initAccount, renderProfile } from './account.js';
 import { rose, scale, sceneArt } from './draw.js';
 import { showWeather, setDiscussion } from './weather.js';
 import { initLearn } from './learn.js';
@@ -57,7 +60,7 @@ async function start() {
     if (!zones.length) throw new Error('no zones');
     let saved = null; try { saved = localStorage.getItem('avy-zone'); } catch (e) {}
     zone = zones.some((z) => z.id === saved) ? saved : zones[0].id;
-    setZones(zones); setSelected(zone, false); goHome(); drawSummary();
+    setZones(zones); setSelected(zone, false); goHome(); drawSummary(); setZoneOptions(zones);
     await Promise.all(zones.map((z) => loadForecast(z).catch(() => null)));
     setZones(zones); drawSummary();
   } catch (e) {
@@ -68,15 +71,22 @@ async function start() {
 }
 
 // ---------- Pages ----------
-const VIEWS = { f: 'vF', w: 'vW', l: 'vL', a: 'vA' };
+const VIEWS = { f: 'vF', w: 'vW', o: 'vO', l: 'vL', a: 'vA', p: 'vP' };
+let view = null;
 function route() {
-  const h = location.hash.slice(1), v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : 'f';
+  const h = location.hash.slice(1);
+  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h.startsWith('obs') ? 'o' : (h === 'profile' || h.startsWith('p-')) ? 'p' : 'f';
+  const prev = view; view = v;
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
-  const key = { f: 'forecast', w: 'weather', l: 'learn', a: 'about' }[v];
-  document.querySelectorAll('nav[aria-label=Main] a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + key));
-  document.querySelectorAll('nav[aria-label=Main] a[aria-current]').forEach((a) => a.setAttribute('aria-current', 'page'));
+  const key = { f: 'forecast', w: 'weather', o: 'obs', l: 'learn', a: 'about', p: 'profile' }[v];
+  document.querySelectorAll('nav[aria-label=Main] a').forEach((a) => a.toggleAttribute('aria-current', false));
+  const cur = document.querySelector(`nav[aria-label=Main] a[href="#${key}"]`); if (cur && (v !== 'p' || h === 'profile')) cur.setAttribute('aria-current', 'page');
+  if (v === 'o' || v === 'f') moveMap($(v === 'o' ? 'slotO' : 'slotF'));
+  if (prev === 'o' && v !== 'o') setObsActive(false);
+  if (v === 'o' && prev !== 'o') setObsActive(true);
   if (v === 'w') showWeather();
-  const el = h && h !== key && document.getElementById(h);
+  if (v === 'p') renderProfile();
+  const el = h && h !== key && !h.startsWith('p-') && document.getElementById(h);
   requestAnimationFrame(() => (el ? el.scrollIntoView() : window.scrollTo(0, 0)));
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('.ph'); if (b && b.dataset.src) { $('lbimg').src = b.dataset.src; $('lbox').hidden = false; } });
@@ -84,6 +94,9 @@ $('lbox').addEventListener('click', () => { $('lbox').hidden = true; });
 
 sceneArt();
 initLearn();
+initObservations(() => zones);
+initAccount(() => zones);
+initAuth();
 addEventListener('hashchange', route);
 route();
 start();

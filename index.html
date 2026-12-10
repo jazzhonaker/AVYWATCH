@@ -13,7 +13,7 @@
 <body>
 <header><div class="wrap">
   <a class="brand" href="#forecast"><svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bd5"/><stop offset="1" stop-color="#2f6fb0"/></linearGradient></defs><circle cx="26" cy="7" r="4" fill="#F7941E"/><path d="M1 27 12 7l6 10 4-5 11 15z" fill="url(#lg)"/><path d="M12 7l3.4 5.8-2 1.2-1.4-1.6-1.6 1.6-1.6-1z" fill="#fff"/></svg>AVYWATCH <small>Central Cascades</small></a>
-  <nav class="scroll" aria-label="Main"><a href="#forecast">Forecast</a><a href="#weather">Weather</a><a href="#learn">Avalanche info</a><a href="#about">About &amp; safety</a></nav>
+  <nav class="scroll" aria-label="Main"><a href="#forecast">Forecast</a><a href="#weather">Weather</a><a href="#obs">Observations</a><a href="#learn">Avalanche info</a><a href="#about">About &amp; safety</a><a href="#profile" class="me" id="meLink" hidden><span id="meAv"></span><span id="meTxt">Sign in</span></a></nav>
 </div></header>
 <div class="demo" id="srcbar">Forecast from the <b>Central Oregon Avalanche Center</b> via <a href="https://www.avalanche.org">avalanche.org</a>. Always read the official forecast before going into avalanche terrain.</div>
 
@@ -48,6 +48,7 @@
       <button id="rr" aria-label="Rotate right"><svg viewBox="0 0 18 18"><path d="M13 5.5A6 6 0 1 0 14.6 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 2.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="zreset" aria-label="Show all forecast zones"><svg viewBox="0 0 18 18"><path d="M2.5 8.5 9 3l6.5 5.5M4.5 7v7.5h9V7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
     </div>
+    <button class="zhint" id="zhint" type="button" hidden>Zoom in to see steep terrain</button>
     <div class="mpanel mread" id="mread" aria-live="polite">Hover or tap the terrain for elevation, slope and danger.</div>
   </div></div>
   <div class="dbar" id="dbar" role="img" aria-label="Danger scale"></div>
@@ -93,6 +94,62 @@
   <div id="wxdisc"></div>
 </div></section>
 </main>
+
+<main id="vO" hidden>
+<section class="band scene" style="padding-bottom:0"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap" style="padding-bottom:90px">
+  <div class="obs-top"><div><h1 style="margin:0">Field observations</h1><p class="mute" style="margin:6px 0 0;max-width:62ch">Recent reports from people in the field. Tap a pin to open its report. Seen something? Add yours below.</p></div>
+  <div class="rng" role="group" aria-label="Time range" id="rng"><button data-r="1">24 hours</button><button data-r="3">3 days</button><button data-r="7" aria-pressed="true">Week</button><button data-r="30">Month</button><button data-r="0">All season</button></div></div></div></section>
+<section class="band" style="padding-top:0;margin-top:-80px;position:relative"><div class="wrap">
+  <div id="slotO"></div>
+  <div class="plegend"><span><i style="background:#d7261e"></i>Avalanche activity</span><span><i style="background:#f5a623"></i>Cracking or collapsing</span><span><i style="background:#2f6fb0"></i>Snowpack, wind or weather</span></div>
+</div></section>
+<section class="band" style="padding-top:8px"><div class="wrap">
+  <div class="flt"><h2 style="margin:0 auto 0 0">Reports</h2><label style="display:flex;align-items:center;gap:8px">Zone<select id="ofilt"><option value="">All zones</option></select></label><span class="small mute" id="ocount"></span></div>
+  <div class="olist" id="olist"><p class="mute">Loading observations…</p></div>
+</div></section>
+<section class="band" id="obs-layers" style="padding-top:8px"><div class="wrap">
+  <h2>Weak layers we're tracking</h2>
+  <p class="mute lead">Buried weak layers can stay dangerous for weeks. Each timeline shows every report about that layer since it was buried. Tap a marker to open the report.</p>
+  <div class="plegend" id="wleg" style="margin:0 0 14px"></div>
+  <div id="wlist" style="display:grid;gap:14px"><p class="mute">Loading…</p></div>
+  <form id="wform" class="card" hidden style="margin-top:14px;gap:10px"><h3 style="margin:0">Track a new layer</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px"><label>Name<input id="wname" maxlength="80" placeholder="e.g. Early-December crust and facets" required></label><label>Buried on<input type="date" id="wdate" required></label></div>
+    <label>Description<textarea id="wdesc" maxlength="600" style="min-height:70px" placeholder="What the layer is, where it's found"></textarea></label><button class="go">Add layer</button><div class="small mute" id="wstat" role="status"></div></form>
+</div></section>
+<section class="band alt" id="osubmit"><div class="wrap" style="max-width:760px">
+  <h2>Submit an observation</h2>
+  <p class="mute lead">Saw a recent avalanche, cracking or collapsing? Share it so others can plan safer trips. Reports are public.</p>
+  <div id="osignin" class="card" hidden><p style="margin:0 0 10px">Sign in to post observations under your name.</p><button class="go" type="button" data-signin>Sign in</button></div>
+  <form id="oform" hidden>
+    <div class="asme" id="asme"></div>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:6px">Location on the map</div>
+      <div class="pickrow"><button type="button" class="pickbtn" id="opick">Place pin on map</button><span class="small mute" id="opinfo">No pin yet.</span></div></div>
+    <label>Location name<input id="oloc" maxlength="120" placeholder="e.g. Tumalo Mountain, NE bowl" required></label>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px">
+      <label>Date<input type="date" id="odate" required></label>
+      <label>Time<input type="time" id="otime" required></label></div>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:4px">What did you see?</div><div class="tags" id="otags"></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px"><label>Related weak layer<select id="olayer"><option value="">None</option></select></label><label>What you saw on it<select id="olres"></select></label></div>
+    <label>Notes<textarea id="onotes" maxlength="2000" placeholder="Snowpack, weather, avalanche size and aspect…"></textarea></label>
+    <div><div style="font-weight:500;font-size:15px;margin-bottom:4px">Photos <span class="mute small">(up to 4)</span></div>
+      <div class="drop" id="odrop"><div id="opics" style="display:contents"></div><label class="ghost" style="display:inline-flex;align-items:center;gap:8px;font-weight:500;position:relative">Add photos<input type="file" id="ophotos" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label><span class="small mute">or drop images here</span></div></div>
+    <button class="go" id="osend">Submit observation</button>
+    <div class="small mute" id="ostat" role="status"></div>
+  </form>
+</div></section>
+</main>
+
+<main id="vP" hidden>
+<div class="pcover"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<section class="band" style="padding-top:0"><div class="wrap" id="pbody"><p class="mute" style="padding-top:100px">Loading profile…</p></div></section>
+</main>
+
+<div id="sdlg" class="dlg" hidden role="dialog" aria-label="Sign in"><form class="card" id="sform" style="width:min(420px,100%);gap:12px">
+  <h3 style="margin:0">Sign in to AVYWATCH</h3>
+  <p class="small mute" style="margin:0">Enter your email and we'll send you a sign-in link. No password needed. New here? The same link creates your account.</p>
+  <label>Email<input type="email" id="semail" required autocomplete="email"></label>
+  <div style="display:flex;gap:8px"><button class="go">Send sign-in link</button><button class="ghost" type="button" id="scancel">Cancel</button></div>
+  <div class="small mute" id="sstat" role="status"></div></form></div>
 
 <main id="vL" hidden>
 <style>

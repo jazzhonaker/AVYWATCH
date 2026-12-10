@@ -7,7 +7,7 @@ import { registerProtocol, sampleAt, bandOf, DEM_MAX_Z, SLOPE_LEGEND } from './t
 import { ratingsFor, problemColor } from './avy.js';
 
 const S = { zones: [], day: 'current', layer: 'danger', problem: -1, ver: 0, opacity: 0.5, zone: null, onZone: null };
-let map, labels = [];
+let map, labels = [], pins = [], tmpPin = null, pickFn = null;
 
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
@@ -50,12 +50,17 @@ export function initMap(container, { onZone }) {
 const tileUrl = () => `avy://${S.layer === 'terrain' ? 'none' : S.layer}/${S.ver}/{z}/{x}/{y}`;
 const zonesGeo = () => ({ type: 'FeatureCollection', features: S.zones.map((z) => ({ type: 'Feature', properties: { id: z.id, name: z.name }, geometry: z.geometry })) });
 
+function zoomHint() {
+  const el = $('zhint'); if (!el || !map) return;
+  el.hidden = !((S.layer === 'problems' || S.layer === 'slope') && map.getZoom() < 12);
+}
+
 function redrawTiles() {
   S.ver++;
   const src = map && map.getSource('avy');
   if (src) src.setTiles([tileUrl()]);
   if (map && map.getLayer('avy')) map.setLayoutProperty('avy', 'visibility', S.layer === 'terrain' ? 'none' : 'visible');
-  drawLegend();
+  drawLegend(); zoomHint();
 }
 
 function refreshZones() {
@@ -114,7 +119,8 @@ function compass() {
 
 function wireControls() {
   $('ticks').innerHTML = Array.from({ length: 36 }, (_, i) => { if (i % 9 === 0) return ''; const a = (i * 10 * Math.PI) / 180, r0 = i % 3 === 0 ? 36 : 39; return `<line x1="${(50 + r0 * Math.sin(a)).toFixed(2)}" y1="${(50 - r0 * Math.cos(a)).toFixed(2)}" x2="${(50 + 42 * Math.sin(a)).toFixed(2)}" y2="${(50 - 42 * Math.cos(a)).toFixed(2)}" stroke="${i % 3 === 0 ? '#8d98a2' : '#4a545d'}" stroke-width="${i % 3 === 0 ? 1.6 : 1}"/>`; }).join('');
-  map.on('rotate', compass); map.on('load', compass);
+  map.on('rotate', compass); map.on('load', compass); map.on('zoomend', zoomHint);
+  $('zhint').addEventListener('click', () => map.easeTo({ zoom: 12.5, duration: 700 }));
   $('comp').addEventListener('click', () => map.easeTo({ bearing: 0, duration: 500 }));
   $('zin').addEventListener('click', () => map.zoomIn());
   $('zout').addEventListener('click', () => map.zoomOut());
@@ -142,9 +148,12 @@ function wireControls() {
     if (sideways || e.shiftKey) { e.preventDefault(); e.stopPropagation(); map.setBearing(map.getBearing() + (e.deltaX || e.deltaY) * 0.25); }
   }, { capture: true, passive: false });
   // Safari trackpad rotate gesture
-  let g0 = 0;
-  box.addEventListener('gesturestart', (e) => { e.preventDefault(); g0 = e.rotation; });
-  box.addEventListener('gesturechange', (e) => { e.preventDefault(); map.setBearing(map.getBearing() - (e.rotation - g0)); g0 = e.rotation; });
+  // (Only on devices without a touch screen: on phones, MapLibre's own pinch and twist handle this.)
+  if (!navigator.maxTouchPoints) {
+    let g0 = 0;
+    box.addEventListener('gesturestart', (e) => { e.preventDefault(); g0 = e.rotation; });
+    box.addEventListener('gesturechange', (e) => { e.preventDefault(); map.setBearing(map.getBearing() - (e.rotation - g0)); g0 = e.rotation; });
+  }
 
   // Hover / tap readout
   let pending = null, busy = false;
@@ -162,9 +171,37 @@ function wireControls() {
     busy = false; if (pending) { const p = pending; pending = null; read(p); }
   };
   map.on('mousemove', (e) => read(e.lngLat));
-  map.on('click', (e) => {
+  map.on('click', async (e) => {
     read(e.lngLat);
+    if (pickFn) { const fn = pickFn; try { const q = await sampleAt(e.lngLat.lng, e.lngLat.lat); const z = zoneAt(e.lngLat.lng, e.lngLat.lat); fn({ lng: e.lngLat.lng, lat: e.lngLat.lat, ...q, zone: z }); } catch (err) { fn({ lng: e.lngLat.lng, lat: e.lngLat.lat, ft: null, slope: null, asp: null, zone: zoneAt(e.lngLat.lng, e.lngLat.lat) }); } return; }
     const hit = map.queryRenderedFeatures(e.point, { layers: ['zones-fill'] })[0];
     if (hit && S.onZone && String(hit.properties.id) !== S.zone) S.onZone(String(hit.properties.id));
   });
 }
+
+// ---------- Used by the Observations page ----------
+export function moveMap(slot) { const mb = $('mapbox'); if (slot && mb.parentNode !== slot) { slot.appendChild(mb); if (map) map.resize(); } }
+
+// Which forecast zone contains a point (ray casting on the zone outlines).
+function inRing(x, y, ring) { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins; } return ins; }
+export function zoneAt(lng, lat) {
+  for (const z of S.zones) {
+    const polys = z.geometry.type === 'MultiPolygon' ? z.geometry.coordinates : [z.geometry.coordinates];
+    for (const p of polys) if (inRing(lng, lat, p[0]) && !p.slice(1).some((h) => inRing(lng, lat, h))) return z;
+  }
+  return null;
+}
+
+function pinEl(color, label, tmp) {
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'opin' + (tmp ? ' tmp' : '');
+  el.style.setProperty('--c', color); el.setAttribute('aria-label', label); el.title = label; el.innerHTML = '<i></i>';
+  return el;
+}
+// list: [{lat, lon, color, label, onClick}]
+export function setPins(list) {
+  pins.forEach((m) => m.remove()); pins = [];
+  if (!map) return;
+  pins = list.map((p) => { const el = pinEl(p.color, p.label); el.addEventListener('click', (e) => { e.stopPropagation(); p.onClick && p.onClick(); }); return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lon, p.lat]).addTo(map); });
+}
+export function setTempPin(p) { if (tmpPin) { tmpPin.remove(); tmpPin = null; } if (p && map) tmpPin = new maplibregl.Marker({ element: pinEl('#14181c', 'Your new pin', true), anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map); }
+export function setPickHandler(fn) { pickFn = fn; $('mapbox').classList.toggle('picking', !!fn); if (fn) $('mread').innerHTML = '<b>Click the map to place your pin.</b> Pan and zoom first if you need to.'; }
