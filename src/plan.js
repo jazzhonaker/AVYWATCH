@@ -68,7 +68,7 @@ const drawProf = () => {
   const pts = r.S.map((s) => `${X(s.d).toFixed(1)},${Y(s.ft).toFixed(1)}`).join(' ');
   o += `<polygon points="${pl},${pt + ch} ${pts} ${X(r.dist)},${pt + ch}" fill="var(--accs)"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
   for (let i = 1; i < r.S.length; i++) { const a = r.S[i - 1], b = r.S[i], x0 = X(a.d), w = Math.max(0.6, X(b.d) - x0); o += `<rect x="${x0}" y="${pt + ch + 6}" width="${w + 0.4}" height="${strip}" fill="${lvl(b.rating).c}"/>`; if (b.probs.length) o += `<line x1="${x0}" x2="${x0 + w}" y1="${Y(b.ft)}" y2="${Y(b.ft)}" stroke="#8a2be2" stroke-width="5" stroke-linecap="round"/>`; }
-  const mi = r.dist * 0.621371, tk = mi > 8 ? 2 : mi > 3 ? 1 : 0.5; for (let m = 0; m <= mi + 1e-6; m += tk) o += `<text x="${X(m / 0.621371)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${m % 1 ? m.toFixed(1) : m} mi</text>`;
+  const mi = r.dist * 0.621371, tk = [0.5, 1, 2, 5, 10, 20, 50].find((x) => x >= mi / 6) || 100; for (let m = 0; m <= mi + 1e-6; m += tk) o += `<text x="${X(m / 0.621371)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${m % 1 ? m.toFixed(1) : m} mi</text>`;
   sv.innerHTML = o;
 };
 const profRO = new ResizeObserver(drawProf);
