@@ -34,8 +34,8 @@ export function initMap(container, { onZone }) {
     center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing, maxPitch: 80,
     attributionControl: { compact: true },
   });
-  map.setTerrain({ source: 'dem', exaggeration: 1.3 });
   map.on('load', () => {
+    map.setTerrain({ source: 'dem', exaggeration: 1.3 });
     map.addSource('avy', { type: 'raster', tiles: [tileUrl()], tileSize: 256, maxzoom: DEM_MAX_Z });
     map.addLayer({ id: 'avy', type: 'raster', source: 'avy', paint: { 'raster-opacity': S.opacity, 'raster-fade-duration': 0 } });
     map.addSource('zones', { type: 'geojson', data: zonesGeo() });

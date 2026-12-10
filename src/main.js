@@ -47,7 +47,7 @@ function pick(id, fly = true) { zone = id; try { localStorage.setItem('avy-zone'
 
 async function start() {
   document.querySelectorAll('.dscale').forEach((d) => { d.innerHTML = L.slice(1).map((l) => `<div style="background:${l.c};color:${l.t}"><b>${l.n} · ${l.name}</b>${ADV[l.n]}</div>`).join(''); });
-  initMap($('map'), { onZone: (id) => pick(id, false) });
+  try { initMap($('map'), { onZone: (id) => pick(id, false) }); } catch (e) { console.error('Map failed to start', e); $('mread').textContent = 'The 3D map could not start on this device.'; }
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.z); });
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { day = b.dataset.day; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b)); setDay(day); drawSummary(); }));
   $('showprob').addEventListener('click', () => { document.querySelector('[data-l=problems]').click(); $('mapbox').scrollIntoView({ block: 'center' }); });
