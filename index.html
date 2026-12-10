@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AVYWATCH · Central Cascades avalanche forecast</title>
+<meta name="description" content="Avalanche conditions for the Central Oregon Cascades: the official forecast on a 3D topo map, problem terrain, mountain weather and avalanche education.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#forecast"><svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bd5"/><stop offset="1" stop-color="#2f6fb0"/></linearGradient></defs><circle cx="26" cy="7" r="4" fill="#F7941E"/><path d="M1 27 12 7l6 10 4-5 11 15z" fill="url(#lg)"/><path d="M12 7l3.4 5.8-2 1.2-1.4-1.6-1.6 1.6-1.6-1z" fill="#fff"/></svg>AVYWATCH <small>Central Cascades</small></a>
+  <nav class="scroll" aria-label="Main"><a href="#forecast">Forecast</a><a href="#weather">Weather</a><a href="#learn">Avalanche info</a><a href="#about">About &amp; safety</a></nav>
+</div></header>
+<div class="demo" id="srcbar">Forecast from the <b>Central Oregon Avalanche Center</b> via <a href="https://www.avalanche.org">avalanche.org</a>. Always read the official forecast before going into avalanche terrain.</div>
+
+<main id="vF">
+<section class="band" id="forecast" style="padding-bottom:18px"><div class="wrap">
+  <div class="top">
+    <div><p class="small mute" style="margin:0 0 4px" id="issued">Loading the latest forecast…</p><h1 style="margin:0" id="title">Avalanche forecast</h1></div>
+    <div class="tabs" role="group" aria-label="Day"><button data-day="current" aria-pressed="true">Today</button><button data-day="tomorrow" aria-pressed="false">Tomorrow</button></div>
+  </div>
+  <div id="slotF"><div class="mapbox" id="mapbox">
+    <div id="map" style="position:absolute;inset:0"></div>
+    <div class="mpanel mtools">
+      <button class="laybtn" id="laybtn" aria-expanded="true" aria-controls="laybody"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2 16.5 6 9 10 1.5 6z" fill="#7fb4e6"/><path d="M2.5 9.2 9 12.7l6.5-3.5M2.5 12.2 9 15.7l6.5-3.5" fill="none" stroke="#7fb4e6" stroke-width="1.6" stroke-linejoin="round"/></svg>Layers <small id="layName">· Danger</small><span class="chev">▾</span></button>
+      <div class="laybody" id="laybody">
+        <div class="seg" role="group" aria-label="Map layer"><button data-l="danger" aria-pressed="true">Danger</button><button data-l="problems" aria-pressed="false">Problems</button><button data-l="slope" aria-pressed="false">Slope</button><button data-l="terrain" aria-pressed="false">Terrain</button></div>
+        <select id="pfil" hidden aria-label="Which problem"></select>
+        <div class="seg" role="group" aria-label="View"><button data-m="3d" aria-pressed="true">3D</button><button data-m="2d" aria-pressed="false">2D</button></div>
+        <label>Opacity<input type="range" id="opac" min="0.15" max="0.85" step="0.05" value="0.5" aria-label="Overlay opacity"></label>
+        <div class="mleg" id="mleg"></div>
+      </div>
+    </div>
+    <button class="mpanel mcomp" id="comp" aria-label="Compass. Click to face north"><svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="48" fill="#14181c"/><circle cx="50" cy="50" r="43" fill="none" stroke="#2c343b" stroke-width="1"/>
+      <g id="dial"><g id="ticks"></g>
+        <g font-family="Barlow Condensed,Barlow,sans-serif" font-weight="700" font-size="13" text-anchor="middle" dominant-baseline="central" fill="#c9d1d8"><text x="50" y="17" fill="#ff5a4e">N</text><text x="83" y="50">E</text><text x="50" y="83">S</text><text x="17" y="50">W</text></g>
+        <path d="M50 27 55 50H45z" fill="#ff5a4e"/><path d="M50 73 45 50h10z" fill="#e8edf1"/></g>
+      <circle cx="50" cy="50" r="3.5" fill="#14181c" stroke="#e8edf1" stroke-width="1.5"/></svg><span id="hdg">N · 0°</span></button>
+    <div class="mpanel mzoom">
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 18 18"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 18 18"><path d="M3 9h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button id="rl" aria-label="Rotate left"><svg viewBox="0 0 18 18"><path d="M5 5.5A6 6 0 1 1 3.4 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.5 2.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="rr" aria-label="Rotate right"><svg viewBox="0 0 18 18"><path d="M13 5.5A6 6 0 1 0 14.6 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.5 2.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="zreset" aria-label="Show all forecast zones"><svg viewBox="0 0 18 18"><path d="M2.5 8.5 9 3l6.5 5.5M4.5 7v7.5h9V7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="mpanel mread" id="mread" aria-live="polite">Hover or tap the terrain for elevation, slope and danger.</div>
+  </div></div>
+  <div class="dbar" id="dbar" role="img" aria-label="Danger scale"></div>
+  <p class="mhint"><b>Pan:</b> drag · <b>Zoom:</b> scroll or pinch · <b>Rotate:</b> swipe sideways with two fingers, Ctrl + drag, right-drag, or the rotate buttons · click the compass to face north. Problem and slope shading are computed from elevation data; check the terrain yourself.</p>
+  <div class="zchips" id="chips" role="group" aria-label="Choose a zone"></div>
+</div></section>
+
+<section class="band" style="padding-top:18px"><div class="wrap sum">
+  <div class="card">
+    <h3 id="zname">Forecast zone</h3>
+    <div class="big"><div class="lvl" id="biglvl">…</div><div class="mute small" id="bigtxt"></div></div>
+    <div class="elev"><svg viewBox="0 0 200 150" id="mtn" aria-hidden="true"></svg><div id="erows"></div></div>
+    <p class="small" style="margin:14px 0 0"><a id="offlink" href="https://www.avalanche.org">Read the full official forecast</a></p>
+  </div>
+  <div>
+    <div class="bottom" id="bline"></div>
+    <h3>Forecast discussion</h3>
+    <div id="disc" class="prose"><p class="mute">Loading…</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="problems"><div class="wrap">
+  <h2>Avalanche problems</h2>
+  <p class="mute lead">Each rose shows where the problem is found: the center ring is above treeline, the middle ring near treeline, the outer ring below treeline. Dark cells are the aspects and elevations of concern. <a href="#learn-types">Learn about each problem type</a>.</p>
+  <p style="margin:-6px 0 18px"><button class="ghost" type="button" id="showprob">Show problem terrain on the map</button></p>
+  <div class="probs" id="plist"><p class="mute">Loading…</p></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>North American avalanche danger scale</h2>
+  <div class="dscale"></div>
+</div></section>
+</main>
+
+<main id="vW" hidden>
+<section class="band scene" id="weather"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap">
+  <h1>Mountain weather</h1>
+  <p class="mute lead">Point forecasts from the National Weather Service for spots in the Central Cascades.</p>
+  <div class="rng" role="group" aria-label="Location" id="wxpts"></div></div></section>
+<section class="band" style="padding-top:8px"><div class="wrap">
+  <p class="small mute" id="wxmeta"></p>
+  <div id="wxbody"><p class="mute">Loading…</p></div>
+  <div id="wxdisc"></div>
+</div></section>
+</main>
+
+<main id="vL" hidden>
+<style>
+.lhero{}
+.lhero p{max-width:66ch;font-size:18px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.toc a{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;text-decoration:none;white-space:nowrap}.toc a:hover{border-color:var(--acc);color:var(--acc)}
+.lsec{max-width:1240px;margin:0 auto}
+.num{font:700 15px/1 "Barlow Condensed",sans-serif;color:var(--mute);margin-bottom:6px}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.types{align-items:start}
+.ty{padding:0}.ty summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;min-height:64px}.ty summary::-webkit-details-marker{display:none}
+.ty summary svg{width:56px;height:42px;flex:none}.ty summary span{display:block;font-size:14px;color:var(--mute);line-height:1.35}
+.ty summary::after{content:"▾";margin-left:auto;font-size:18px;color:var(--mute);transition:transform .2s}.ty[open] summary::after{transform:rotate(180deg)}
+.ty h3{margin:0}.ty .tb{padding:0 16px 16px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.ty .k{font-size:13px;color:var(--mute);font-weight:600;margin-top:4px}
+.ty ul{margin:0;padding-left:20px}.ty p{margin:0}
+.tyctl{display:flex;gap:8px;margin:0 0 14px}.tyctl button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer}
+.sl{display:grid;gap:6px;margin:16px 0}
+.slr{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center}
+.slr .bar{height:30px;border-radius:5px;display:flex;align-items:center;padding:0 10px;font-size:14px;font-weight:500}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.rose2 svg{width:100%;max-width:340px;display:block;margin:0 auto}
+.flags{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;counter-reset:f}
+.flags div{border-left:5px solid #ED1C24;padding:8px 0 8px 14px}.flags b{display:block}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:10px;max-width:760px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+</style>
+<section class="band lhero scene" id="learn"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap">
+  <h1>Avalanche basics: a crash course</h1>
+  <p>Avalanches don't happen at random. They need three things at once: a slope steep enough to slide, a snowpack with a weak layer, and a trigger — often the person on the slope. Learn to read all three, and you'll understand every forecast on this site.</p>
+  <nav class="toc" aria-label="Crash course sections"><a href="#learn-scale">Danger scale</a><a href="#learn-types">Avalanche types</a><a href="#learn-angle">Slope angle</a><a href="#learn-aspect">Aspect &amp; elevation</a><a href="#learn-flags">Red flags</a><a href="#learn-human">Human factors</a><a href="#learn-rescue">Gear &amp; rescue</a></nav>
+</div></section>
+
+<section class="band" id="learn-scale"><div class="lsec">
+  <div class="num">1 · Reading a forecast</div>
+  <h2>The danger scale</h2>
+  <p class="lead">Every forecast rates danger from 1 to 5 for three elevation bands. Danger rises quickly: Considerable (3) is where most avalanche fatalities happen, because conditions are dangerous but don't look obviously scary.</p>
+  <div class="dscale"></div>
+</div></section>
+
+<section class="band alt" id="learn-types"><div class="lsec">
+  <div class="num">2 · Avalanche types</div>
+  <h2>Know the problem, and how to spot it</h2>
+  <p class="lead">Forecasters describe conditions with nine standard avalanche problems. Loose avalanches start from a point and fan out; slab avalanches break away as a cohesive block along a fracture line — slabs cause most deaths.</p>
+  <div class="tyctl"><button type="button" id="tyall">Expand all</button><button type="button" id="tynone">Collapse all</button></div>
+  <div class="types" id="ltypes"></div>
+</div></section>
+
+<section class="band" id="learn-angle"><div class="lsec">
+  <div class="num">3 · Terrain</div>
+  <h2>Slope angle: where avalanches start</h2>
+  <div class="two">
+    <div>
+      <p>Slope angle is the single most important terrain factor. Most slab avalanches start on slopes between <b>30° and 45°</b>, and the most common starting angle is around <b>38°</b> — a slope many people find perfect for skiing or riding.</p>
+      <p>Below 30°, slab avalanches rarely start, but you can still be caught if you're <b>connected</b> to steeper terrain above you or standing in a runout. Above about 45°, snow sluffs off often, so big slabs build less frequently — though loose avalanches are common.</p>
+      <p>Measure slope angle with an inclinometer, or use the <a href="#forecast">Slope angle layer</a> on the map. Guessing by eye is notoriously unreliable.</p>
+    </div>
+    <div class="sl" id="slopebars"></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="learn-aspect"><div class="lsec">
+  <div class="num">4 · Terrain</div>
+  <h2>Aspect and elevation</h2>
+  <div class="two">
+    <div class="rose2"><svg viewBox="0 0 340 340" id="arose" role="img" aria-label="Aspect rose: shaded north-facing slopes, sunny south-facing slopes, and wind-loaded leeward slopes"></svg></div>
+    <div>
+      <p><b>Aspect</b> is the compass direction a slope faces. It controls how much sun and wind the snow gets.</p>
+      <ul>
+        <li><b>North-facing (N, NE, NW):</b> little or no winter sun. Snow stays cold, and weak layers like facets and surface hoar survive for weeks. Persistent slab problems are most common here.</li>
+        <li><b>South-facing (SE, S, SW):</b> strong sun. Crusts form, and warming brings wet loose and wet slab avalanches, especially on spring afternoons.</li>
+        <li><b>East and west:</b> morning sun warms east slopes first; west slopes warm in the afternoon.</li>
+        <li><b>Leeward slopes:</b> the side away from the wind collects drifted snow and wind slabs. In the Cascades, storms often arrive on southwest to west winds, loading northeast through east slopes — but always check what the wind actually did.</li>
+      </ul>
+      <p><b>Elevation</b> matters too. Above treeline is windy and exposed; near treeline has open slopes mixed with trees; below treeline, dense trees anchor snow, but open glades, gullies and cut slopes still slide. Rain at low elevations can fall as heavy snow higher up.</p>
+      <p><b>Terrain traps</b> make even a small avalanche deadly: gullies and creek beds where debris piles deep, cliffs below a slope, and trees that act like a strainer.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="learn-flags"><div class="lsec">
+  <div class="num">5 · Signs of instability</div>
+  <h2>Red flags: nature's warning signs</h2>
+  <p class="lead">Any one of these means the snowpack is unstable right now. When you see one, change your plan to lower-angle terrain.</p>
+  <div class="flags">
+    <div><b>Recent avalanches</b>Avalanches on similar slopes in the last day or two are the clearest sign of all.</div>
+    <div><b>Shooting cracks</b>Cracks that race out from your skis or board mean a slab is ready to break.</div>
+    <div><b>Collapsing (“whumpf”)</b>The snowpack settles with a sound as a weak layer collapses under you.</div>
+    <div><b>Heavy snowfall</b>About a foot or more in 24 hours, or an inch or more per hour, loads slopes faster than they can adjust.</div>
+    <div><b>Wind loading</b>Blowing snow, plumes off ridges and fresh drifts build wind slabs quickly.</div>
+    <div><b>Rapid warming or rain</b>Sudden warmth, strong sun on new snow, or rain on snow weakens the pack fast.</div>
+  </div>
+</div></section>
+
+<section class="band alt" id="learn-human"><div class="lsec">
+  <div class="num">6 · Decision-making</div>
+  <h2>Human factors: the trap is often in our heads</h2>
+  <div class="two">
+    <p style="margin:0">Most avalanche victims trigger the slide themselves or someone in their group does. Experienced people are caught too, usually because familiar mental shortcuts override the warning signs. Name these traps out loud with your partners.</p>
+    <ul style="margin:0">
+      <li><b>Familiarity:</b> “We ski this slope all the time.”</li>
+      <li><b>Acceptance:</b> wanting to fit in with the group.</li>
+      <li><b>Commitment:</b> sticking to the plan after conditions change.</li>
+      <li><b>Expert halo:</b> following someone who seems to know.</li>
+      <li><b>Scarcity:</b> rushing for fresh tracks before others.</li>
+      <li><b>Social facilitation:</b> taking more risk when others are watching.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="learn-rescue"><div class="lsec">
+  <div class="num">7 · Gear &amp; companion rescue</div>
+  <h2>If someone is buried, every minute counts</h2>
+  <p class="lead">Survival chances drop sharply after about 15 minutes, so the buried person's best hope is their own partners, not outside rescue. Everyone carries a <b>transceiver (beacon), shovel and probe</b>, checks beacons at the trailhead, and practices.</p>
+  <ol class="steps">
+    <li><div><b>Stop and stay safe.</b> Watch for more avalanches. Don't create a second victim.</div></li>
+    <li><div><b>Mark the last-seen point.</b> Watch the person as the slide moves; the search starts below where they were last seen.</div></li>
+    <li><div><b>Switch beacons to search.</b> Everyone not searching turns their beacon to search too, so it doesn't confuse the signal.</div></li>
+    <li><div><b>Search, then pinpoint.</b> Follow the beacon in, then probe in a spiral to confirm the burial.</div></li>
+    <li><div><b>Dig strategically.</b> Start downhill of the probe and move snow in a conveyor, rather than digging straight down.</div></li>
+    <li><div><b>Call for help when you can.</b> Call 911 once the search is underway, if you have signal. Treat for cold and injury.</div></li>
+  </ol>
+  <div class="card" style="margin-top:28px;max-width:760px">
+    <h3>Keep learning</h3>
+    <p style="margin:0">This page is a starting point, not training. Take a recognized avalanche course, practice rescue every season, and read the encyclopedia and education resources at <a href="https://avalanche.org">avalanche.org</a> before heading into avalanche terrain.</p>
+  </div>
+</div></section>
+</main>
+
+<main id="vA" hidden>
+<style>.about section{max-width:760px}.about h2{margin-top:8px}</style>
+<section class="band scene"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap"><h1>About &amp; safety</h1><p class="mute lead">How AVYWATCH relates to the official forecast, the rules for using it, and how we handle your information.</p>
+  <nav class="toc" aria-label="About sections"><a href="#about-official">Official forecast</a><a href="#about-emergency">Emergencies</a><a href="#about-terms">Terms &amp; disclaimer</a><a href="#about-privacy">Privacy</a><a href="#about-guidelines">Community guidelines</a></nav></div></section>
+<div class="about">
+<section class="band" id="about-official"><div class="wrap"><h2>AVYWATCH and the official forecast</h2>
+  <p>The official avalanche forecast for the Central Oregon Cascades is issued by the Central Oregon Avalanche Center and published at <a href="https://www.avalanche.org">avalanche.org</a>. AVYWATCH is an independent tool. Always read the official forecast before going into avalanche terrain. If anything on AVYWATCH differs from the official forecast, follow the official forecast.</p></div></section>
+<section class="band alt" id="about-emergency"><div class="wrap"><h2>Emergencies</h2>
+  <p class="sos">Call 911. In Oregon, 911 dispatch coordinates county search and rescue.</p>
+  <p>If someone in your party is buried, start companion rescue immediately: you are their best chance. See <a href="#learn-rescue">Gear &amp; companion rescue</a>.</p></div></section>
+<section class="band" id="about-terms"><div class="wrap"><h2>Terms of use &amp; disclaimer</h2>
+  <p>Travel in avalanche terrain is dangerous and can result in injury or death. AVYWATCH provides information to help you make your own decisions; it does not tell you whether any slope or route is safe. Problem-terrain shading, slope shading and route checks are computed from elevation data and can be wrong.</p>
+  <p>Observations, posts and partner listings come from community members. Except for certifications marked as verified, we do not check them, and we do not vet trip partners. You are responsible for your own decisions, your own training and your own safety.</p>
+  <p class="small mute">Draft wording. Have it reviewed by a lawyer before launch.</p></div></section>
+<section class="band alt" id="about-privacy"><div class="wrap"><h2>Privacy</h2>
+  <ul><li><b>Public to site members:</b> your profile, observations (including their map location and photos), posts, comments and verified certification badges.</li>
+  <li><b>Seen only by our review team:</b> certificate files you upload and reports you make about content.</li>
+  <li><b>Private to you:</b> your emergency contacts and trip plans.</li>
+  <li>You can remove observations, posts and certifications you've added. Ask the site owner to delete your account data.</li></ul>
+  <p class="small mute">Draft wording. Have it reviewed before launch.</p></div></section>
+<section class="band" id="about-guidelines"><div class="wrap"><h2>Community guidelines</h2>
+  <ul><li>Report what you actually saw. Say where, when, and how confident you are.</li>
+  <li>Be respectful. No harassment, personal attacks or hate.</li>
+  <li>No selling, spam or advertising outside groups that allow it.</li>
+  <li>Don't share other people's personal information.</li>
+  <li>Don't pressure anyone into terrain or conditions they're not comfortable with.</li>
+  <li>Use <b>Report</b> on anything that breaks these rules. Moderators can remove content and restrict accounts.</li></ul></div></section>
+</div>
+</main>
+
+<div id="lbox" hidden role="dialog" aria-label="Image" style="position:fixed;inset:0;z-index:50;background:rgba(10,16,22,.85);display:grid;place-items:center;padding:20px;cursor:zoom-out"><img id="lbimg" alt="" style="max-width:100%;max-height:100%;border-radius:10px"></div>
+<footer><div class="wrap">AVYWATCH is an independent tool and is not the official avalanche forecast. Forecast data: Central Oregon Avalanche Center via avalanche.org. Weather: National Weather Service. Always check the official forecast at <a href="https://www.avalanche.org">avalanche.org</a> before going into avalanche terrain, and get avalanche training. <a href="#about">About &amp; safety</a> · <a href="#about-terms">Terms</a> · <a href="#about-privacy">Privacy</a> · <a href="#about-guidelines">Community guidelines</a> · Emergency: call 911</div></footer>
+</body>
+</html>
