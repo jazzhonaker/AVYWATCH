@@ -33,7 +33,14 @@ export function initMap(container, { onZone }) {
     },
     center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing, maxPitch: 80,
     attributionControl: { compact: true },
+    trackResize: false, // we handle resizing ourselves (below) to avoid a map-library freeze
   });
+  // Resize the map between frames only. MapLibre's built-in resize handling can freeze the map
+  // ("Attempting to run(), but is already running") when the box changes size mid-draw.
+  let rz = 0;
+  const safeResize = () => { if (rz) return; rz = requestAnimationFrame(() => { rz = 0; try { map.resize(); } catch (e) { console.error('Map resize failed', e); } }); };
+  const mapRO = new ResizeObserver(safeResize); mapRO.observe(container);
+  addEventListener('orientationchange', safeResize);
   window.__avymap = map; // for troubleshooting from the browser console
   map.on('error', (e) => console.error('Map error:', e && e.error ? e.error : e));
   map.on('load', () => {
@@ -186,7 +193,7 @@ function wireControls() {
 }
 
 // ---------- Used by the Observations page ----------
-export function moveMap(slot) { const mb = $('mapbox'); if (slot && mb.parentNode !== slot) { slot.appendChild(mb); if (map) map.resize(); } }
+export function moveMap(slot) { const mb = $('mapbox'); if (slot && mb.parentNode !== slot) { slot.appendChild(mb); if (map) requestAnimationFrame(() => { try { map.resize(); } catch (e) {} }); } }
 
 // Which forecast zone contains a point (ray casting on the zone outlines).
 function inRing(x, y, ring) { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins; } return ins; }
