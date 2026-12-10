@@ -34,6 +34,8 @@ export function initMap(container, { onZone }) {
     center: HOME.center, zoom: HOME.zoom, pitch: HOME.pitch, bearing: HOME.bearing, maxPitch: 80,
     attributionControl: { compact: true },
   });
+  window.__avymap = map; // for troubleshooting from the browser console
+  map.on('error', (e) => console.error('Map error:', e && e.error ? e.error : e));
   map.on('load', () => {
     map.setTerrain({ source: 'dem', exaggeration: 1.3 });
     map.addSource('avy', { type: 'raster', tiles: [tileUrl()], tileSize: 256, maxzoom: DEM_MAX_Z });
