@@ -1,7 +1,7 @@
 // Proxy for the public avalanche.org API, so the browser always talks to our own site.
 // Only forecast paths are allowed through, and responses are cached for 10 minutes.
 const UPSTREAM = 'https://api.avalanche.org/v2/public/';
-const ALLOWED = [/^products\/map-layer\/[A-Za-z]{2,8}$/, /^product$/];
+const ALLOWED = [/^products\/map-layer(\/[A-Za-z]{2,8})?$/, /^product$/];
 
 export default async (req) => {
   const url = new URL(req.url);
