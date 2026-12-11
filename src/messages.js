@@ -4,6 +4,7 @@ import { supa, A, onAuth } from './supa.js';
 import { avatar, nameOf, ago } from './observations.js';
 import { badges, reportBtn } from './certs.js';
 import { openSignIn } from './account.js';
+import { friendBtn, onFriends } from './friends.js';
 
 let MSGS = [], BLOCKS = [], active = false, other = null, pendingPost = null, loaded = false;
 const me = () => (A.session ? A.session.user.id : null);
@@ -22,9 +23,11 @@ async function load() {
   badge(); render();
 }
 
+export const unreadCount = () => MSGS.filter((m) => m.recipient_id === me() && !m.read_at && !blocked(m.sender_id)).length;
 function badge() {
-  const n = MSGS.filter((m) => m.recipient_id === me() && !m.read_at && !blocked(m.sender_id)).length;
-  $('msgLink').hidden = !A.session; $('msgN').textContent = n ? String(n) : ''; $('msgN').hidden = !n;
+  const n = A.session ? unreadCount() : 0;
+  $('msgN').textContent = n ? String(n) : ''; $('msgN').hidden = !n;
+  document.dispatchEvent(new Event('avy-badges'));
 }
 
 function threads() {
@@ -50,7 +53,7 @@ async function render() {
   if (!p && !t) { $('mmain').innerHTML = '<p class="mute">This person doesn\'t exist.</p>'; return; }
   const list = MSGS.filter((m) => otherOf(m) === other).slice().reverse();
   const keep = $('mtext') ? $('mtext').value : '';
-  $('mmain').innerHTML = `<div class="card mthread"><div class="mhead"><a href="#messages" class="mback" aria-label="Back to conversations">‹</a><a class="who" href="#p-${esc(other)}">${avatar(p, 36, other)}<span><b>${esc(nameOf(p))}</b></span></a> ${badges(other)}<button class="ghost" type="button" id="mblock" style="margin-left:auto;min-height:36px;padding:4px 12px">Block</button></div>
+  $('mmain').innerHTML = `<div class="card mthread"><div class="mhead"><a href="#messages" class="mback" aria-label="Back to conversations">‹</a><a class="who" href="#p-${esc(other)}">${avatar(p, 36, other)}<span><b>${esc(nameOf(p))}</b></span></a> ${badges(other)}<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${friendBtn(other, true)}<button class="ghost" type="button" id="mblock" style="min-height:36px;padding:4px 12px">Block</button></span></div>
     <div class="mbody" id="mbody">${list.length ? list.map((m) => `<div class="mb${m.sender_id === uid ? ' mine' : ''}">${m.post_id ? '<div class="mbre">About a partner post</div>' : ''}<div class="mbt">${esc(m.body)}</div><div class="mbm">${esc(new Date(m.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${m.sender_id === uid ? ` · <button type="button" class="linkbtn" data-mdel="${esc(m.id)}">Delete</button>` : reportBtn('message', m.id, m.body, m.sender_id)}</div></div>`).join('') : '<p class="small mute" style="text-align:center;margin:20px 0">Say hi. Only the two of you can see this conversation.</p>'}</div>
     ${pendingPost ? `<div class="mctx small">About: <b>${esc(pendingPost.label)}</b> <button type="button" class="linkbtn" id="mctxx">Remove</button></div>` : ''}
     <form id="mform" class="mform"><textarea id="mtext" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message"></textarea><button class="go">Send</button></form>
@@ -92,6 +95,7 @@ export function initMessages() {
     messageUser(b.dataset.dm, b.dataset.post ? { id: b.dataset.post, label: b.dataset.label || 'partner post' } : null);
   });
   onAuth(() => { loaded = false; load(); });
+  onFriends(() => { if (active && other) render(); });
   if (supa) supa.channel('dm').on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => load()).subscribe();
   setInterval(() => { if (A.session && document.visibilityState === 'visible') load(); }, 60000);
 }

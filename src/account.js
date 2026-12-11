@@ -4,6 +4,7 @@ import { supa, A, onAuth, sendSignInLink, signOut, refreshMe, uploadPhoto } from
 import { avatar, nameOf, obsItem, observationsBy, ago } from './observations.js';
 import { contactCard, wireContacts, loadPrivate } from './plan.js';
 import { certCard, wireCertCard, badges } from './certs.js';
+import { friendBtn, onFriends } from './friends.js';
 
 const TRAIN = ['None yet', 'Avalanche awareness class', 'Level 1 / Rec 1', 'Level 2 / Rec 2', 'Avalanche rescue course', 'Pro 1', 'Pro 2', 'Professional forecaster or guide'];
 const ACTS = ['Backcountry skiing', 'Splitboarding', 'Snowmobiling', 'Snowshoeing', 'Mountaineering', 'Ice climbing', 'Ski patrol', 'Search and rescue'];
@@ -30,6 +31,7 @@ export function initAccount(getZones) {
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') $('sdlg').hidden = true; });
   onAuth(() => { drawHeader(); if (!editing) renderProfile(); });
+  onFriends(() => { if (!editing && !$('vP').hidden && location.hash.startsWith('#p-')) renderProfile(); });
   drawHeader();
 }
 
@@ -50,7 +52,7 @@ export async function renderProfile() {
   const zn = zones().find((z) => z.id === pr.home_zone);
   el.innerHTML = `<div class="phead">${avatar(pr, 132, pid)}<div><h1>${esc(nameOf(pr))}</h1>${badges(pid, 6) ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px">${badges(pid, 6)}</div>` : ''}${pr.headline ? `<p class="hl">${esc(pr.headline)}</p>` : ''}
     <div class="pmeta">${zn ? `<span>Home zone: ${esc(zn.name)}</span>` : ''}${pr.training ? `<span>${esc(pr.training)} (self-reported)</span>` : ''}<span>Member since ${esc(new Date(pr.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</span></div></div>
-    ${mine ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="pedit" type="button">Edit profile</button><button class="ghost" id="pout" type="button">Sign out</button></div>' : `<button class="go" type="button" data-dm="${esc(pid)}">Message</button>`}</div>
+    ${mine ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="pedit" type="button">Edit profile</button><button class="ghost" id="pout" type="button">Sign out</button></div>' : `<div style="display:flex;gap:8px;flex-wrap:wrap">${friendBtn(pid)}<button class="go" type="button" data-dm="${esc(pid)}">Message</button></div>`}</div>
     ${mine && !pr.name ? '<p class="sos" style="margin-top:16px;background:var(--accs);color:var(--acc)">Add your name so people know who posted your observations.</p>' : ''}
     <div class="pstats"><div><b>${list.length}</b><span>Observations</span></div><div><b>${av}</b><span>Avalanches reported</span></div><div><b>${zs}</b><span>Zones observed</span></div><div><b>${last ? esc(ago(last)) : '—'}</b><span>Last report</span></div></div>
     <div class="pgrid"><div style="display:grid;gap:16px">
