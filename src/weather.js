@@ -55,7 +55,8 @@ function render(pt, d) {
     ${snow3.length ? `<p class="small" style="margin:0;grid-column:1/-1"><b>Snow in the next 3 days:</b> ${esc(snow3.join(', then '))}</p>` : ''}</div>` : '';
   const rows = byDay(d.periods).slice(0, 7).map((x) => {
     const main = x.day || x.night, label = x.day ? x.day.name : x.night.name;
-    const snow = [x.day, x.night].filter(Boolean).map((p) => snowOf(p.detailedForecast)).filter(Boolean).join(' + ');
+    const parts = [[x.day, 'day'], [x.night, 'night']].filter(([p]) => p && snowOf(p.detailedForecast)).map(([p, w]) => `${esc(snowOf(p.detailedForecast))} ${w}`);
+    const snow = parts.length === 1 ? parts[0].replace(/ (day|night)$/, '') : parts.join('<br>');
     const pop = Math.max(popOf(x.day) ?? -1, popOf(x.night) ?? -1);
     return `<details class="wxrow"><summary>
       <span class="wxd">${esc(label.replace(/ Night$/, ''))}</span>
@@ -63,7 +64,7 @@ function render(pt, d) {
       <span class="wxc">${esc(main.shortForecast)}</span>
       <span class="wxt">${x.day ? `<b>${esc(x.day.temperature)}°</b>` : '<b class="mute">—</b>'} <span class="mute">/ ${x.night ? esc(x.night.temperature) + '°' : '—'}</span></span>
       <span class="wxw">${esc(main.windDirection)} ${esc(main.windSpeed)}</span>
-      <span class="wxs">${snow ? '❄ ' + esc(snow) : pop >= 0 ? esc(pop) + '%' : ''}</span></summary>
+      <span class="wxs">${snow ? '❄ ' + snow : pop >= 0 ? esc(pop) + '%' : ''}</span></summary>
       <div class="wxmore">${[x.day, x.night].filter(Boolean).map((p) => `<p><b>${esc(p.name)}:</b> ${esc(p.detailedForecast)}</p>`).join('')}</div></details>`;
   }).join('');
   $('wxbody').innerHTML = hero + `<div class="card wxtable"><div class="wxhead" aria-hidden="true"><span>Day</span><span></span><span>Conditions</span><span>High / Low</span><span>Wind</span><span>Snow / precip.</span></div>${rows}<p class="small mute" style="margin:10px 0 0">Tap a day for the full forecast.</p></div>`;
