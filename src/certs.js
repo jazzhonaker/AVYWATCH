@@ -1,6 +1,6 @@
 // Verified certifications (upload → moderator review → badges) and content reports (report → moderation inbox).
 import { $, esc } from './util.js';
-import { supa, A, onAuth, shrink } from './supa.js';
+import { supa, A, onAuth, shrink, photoUrl } from './supa.js';
 import { avatar, nameOf, ago } from './observations.js';
 
 export const CTYPES = [['Avalanche Rescue', 'AVY Rescue'], ['AIARE / Rec 1 (AVY 1)', 'AVY 1'], ['Rec 2 (AVY 2)', 'AVY 2'], ['Pro 1', 'Pro 1'], ['Pro 2', 'Pro 2'],
@@ -88,13 +88,14 @@ let RQ = 'certs', RVS = 'pending';
 export async function renderReview() {
   if ($('vR').hidden) return;
   if (!A.admin) { $('rcerts').hidden = false; $('rreps').hidden = true; $('rlist').innerHTML = '<p class="mute">Only moderators can see the review queue.</p>'; return; }
-  $('rcerts').hidden = RQ !== 'certs'; $('rreps').hidden = RQ !== 'reports';
-  RQ === 'certs' ? renderCertQueue() : renderReports();
+  $('rcerts').hidden = RQ !== 'certs'; $('rreps').hidden = RQ !== 'reports'; $('rlays').hidden = RQ !== 'layers';
+  RQ === 'certs' ? renderCertQueue() : RQ === 'layers' ? renderLayerQueue() : renderReports();
   countOpen();
 }
 async function countOpen() {
-  const [c, r] = await Promise.all([supa.from('certifications').select('id', { count: 'exact', head: true }).eq('status', 'pending'), supa.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open')]);
-  $('revN').textContent = (c.count || 0) + (r.count || 0) ? `(${(c.count || 0) + (r.count || 0)})` : '';
+  const [c, r, l] = await Promise.all([supa.from('certifications').select('id', { count: 'exact', head: true }).eq('status', 'pending'), supa.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'), supa.from('weak_layers').select('id', { count: 'exact', head: true }).eq('approval', 'pending')]);
+  const tot = (c.count || 0) + (r.count || 0) + (l.count || 0);
+  $('revN').textContent = tot ? `(${tot})` : ''; $('layN').textContent = l.count ? `(${l.count})` : '';
   $('repN').textContent = r.count ? `(${r.count})` : ''; $('certN').textContent = c.count ? `(${c.count})` : '';
 }
 async function renderCertQueue() {
@@ -114,7 +115,24 @@ async function renderCertQueue() {
   el.querySelectorAll('[data-ok]').forEach((b) => b.addEventListener('click', () => act(+b.dataset.ok, 'approved')));
   el.querySelectorAll('[data-no]').forEach((b) => b.addEventListener('click', () => act(+b.dataset.no, 'rejected')));
 }
-const KIND = { observation: ['Observation', 'observations'], post: ['Post', 'posts'], comment: ['Comment', 'comments'] };
+async function renderLayerQueue() {
+  const el = $('laylist'); el.innerHTML = '<p class="mute">Loading…</p>';
+  const { data, error } = await supa.from('weak_layers').select('*, profiles!weak_layers_submitted_by_fkey(name, photo_path)').eq('approval', 'pending').order('created_at', { ascending: false });
+  if (error) { console.error(error); el.innerHTML = '<p class="err">Couldn\'t load proposed layers.</p>'; return; }
+  const rows = data || [];
+  el.innerHTML = rows.length ? rows.map((l, i) => `<div class="card" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start"><div>
+    ${l.submitted_by ? `<a class="who" href="#p-${esc(l.submitted_by)}">${avatar(l.profiles, 36, l.submitted_by)}<span>${esc(nameOf(l.profiles))}</span></a>` : ''}
+    <h3 style="margin:10px 0 2px">${esc(l.name)}</h3><p class="small mute" style="margin:0">Buried about ${esc(l.buried_on)}${l.zone_name ? ' · ' + esc(l.zone_name) : ''} · proposed ${esc(ago(new Date(l.created_at).getTime()))}</p>
+    <p style="margin:8px 0 0;white-space:pre-wrap">${esc(l.description || '')}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><input id="ln${i}" placeholder="Note (shown to the person if not approved)" maxlength="200" style="flex:1;min-width:200px">
+    <button class="go" type="button" data-lok="${i}" style="min-height:44px;padding:8px 14px">Approve</button><button class="ghost" type="button" data-lno="${i}">Reject</button></div></div>
+    ${l.photo_path ? `<button type="button" class="ph" data-src="${esc(photoUrl(l.photo_path))}" aria-label="Open photo" style="width:160px;height:120px"><img src="${esc(photoUrl(l.photo_path))}" alt="Layer photo"></button>` : ''}</div>`).join('')
+    : '<p class="mute">No proposed layers waiting.</p>';
+  const act = async (i, approval) => { await supa.from('weak_layers').update({ approval, review_note: $('ln' + i).value.trim() }).eq('id', rows[i].id); renderReview(); };
+  el.querySelectorAll('[data-lok]').forEach((b) => b.addEventListener('click', () => act(+b.dataset.lok, 'approved')));
+  el.querySelectorAll('[data-lno]').forEach((b) => b.addEventListener('click', () => act(+b.dataset.lno, 'rejected')));
+}
+const KIND = { observation: ['Observation', 'observations'], post: ['Post', 'posts'], comment: ['Comment', 'comments'], message: ['Private message', 'messages'] };
 async function renderReports() {
   const el = $('replist'); el.innerHTML = '<p class="mute">Loading…</p>';
   const { data } = await supa.from('reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(100);
