@@ -8,6 +8,7 @@ import { initObservations, setActive as setObsActive, setZoneOptions } from './o
 import { initAccount, renderProfile } from './account.js';
 import { initCommunity, showCommunity, setZoneOptionsCommunity } from './community.js';
 import { initReports, initReview, renderReview, loadBadges } from './certs.js';
+import { initMessages, showMessages } from './messages.js';
 import { initPlan, showPlan, setPlanDay } from './plan.js';
 import { rose, scale, sceneArt } from './draw.js';
 import { showWeather, setDiscussion } from './weather.js';
@@ -77,14 +78,14 @@ async function start() {
 }
 
 // ---------- Pages ----------
-const VIEWS = { f: 'vF', n: 'vN', w: 'vW', o: 'vO', l: 'vL', c: 'vC', a: 'vA', p: 'vP', r: 'vR' };
+const VIEWS = { f: 'vF', n: 'vN', w: 'vW', o: 'vO', l: 'vL', c: 'vC', a: 'vA', p: 'vP', r: 'vR', m: 'vM' };
 let view = null;
 function route() {
   const h = location.hash.slice(1);
-  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h === 'plan' ? 'n' : h.startsWith('obs') ? 'o' : (h === 'community' || h.startsWith('g-')) ? 'c' : (h === 'profile' || h.startsWith('p-')) ? 'p' : h === 'review' ? 'r' : 'f';
+  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h === 'plan' ? 'n' : h.startsWith('obs') ? 'o' : (h === 'community' || h.startsWith('g-')) ? 'c' : (h === 'profile' || h.startsWith('p-')) ? 'p' : h === 'review' ? 'r' : (h === 'messages' || h.startsWith('m-')) ? 'm' : 'f';
   const prev = view; view = v;
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
-  const key = { f: 'forecast', n: 'plan', w: 'weather', o: 'obs', l: 'learn', c: 'community', a: 'about', p: 'profile', r: 'review' }[v];
+  const key = { f: 'forecast', n: 'plan', w: 'weather', o: 'obs', l: 'learn', c: 'community', a: 'about', p: 'profile', r: 'review', m: 'messages' }[v];
   $('mainnav').classList.remove('open'); $('menubtn').setAttribute('aria-expanded', 'false');
   document.querySelectorAll('nav[aria-label=Main] a').forEach((a) => a.toggleAttribute('aria-current', false));
   const cur = document.querySelector(`nav[aria-label=Main] a[href="#${key}"]`); if (cur && (v !== 'p' || h === 'profile')) cur.setAttribute('aria-current', 'page');
@@ -97,7 +98,8 @@ function route() {
   if (v === 'w') showWeather();
   if (v === 'p') renderProfile();
   if (v === 'r') renderReview();
-  const el = h && h !== key && !h.startsWith('p-') && !h.startsWith('g-') && document.getElementById(h);
+  showMessages(v === 'm', h);
+  const el = h && h !== key && !h.startsWith('p-') && !h.startsWith('g-') && !h.startsWith('m-') && document.getElementById(h);
   requestAnimationFrame(() => (el ? el.scrollIntoView() : window.scrollTo(0, 0)));
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('.ph'); if (b && b.dataset.src) { $('lbimg').src = b.dataset.src; $('lbox').hidden = false; } });
@@ -111,6 +113,7 @@ initCommunity(() => zones);
 initPlan((d) => { day = d; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.day === d)); setDay(d); drawSummary(); });
 $('menubtn').addEventListener('click', () => { const o = !$('mainnav').classList.contains('open'); $('mainnav').classList.toggle('open', o); $('menubtn').setAttribute('aria-expanded', String(o)); });
 initReports();
+initMessages();
 initReview();
 initAuth();
 loadBadges();
