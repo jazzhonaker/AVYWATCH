@@ -152,19 +152,42 @@ function wireControls() {
   setLay(!matchMedia('(max-width: 700px)').matches);
   $('laybtn').addEventListener('click', () => setLay($('laybtn').getAttribute('aria-expanded') !== 'true'));
 
-  // Trackpad: a sideways two-finger swipe rotates (vertical scroll and pinch still zoom).
+  // Trackpad. Each gesture is locked to ONE action when it starts, so a zoom never turns into a rotate halfway through:
+  // - two-finger scroll up/down or pinch: zoom (MapLibre's own handler)
+  // - two-finger swipe left/right (or Shift + scroll): rotate
+  // - Safari two-finger twist: rotate, only if the twist clearly beats the pinch
   const box = map.getCanvasContainer();
+  let wMode = null, wLast = 0, wDX = 0, wDY = 0;
   box.addEventListener('wheel', (e) => {
-    if (e.ctrlKey) return;
-    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2;
-    if (sideways || e.shiftKey) { e.preventDefault(); e.stopPropagation(); map.setBearing(map.getBearing() + (e.deltaX || e.deltaY) * 0.25); }
+    if (e.ctrlKey) { wMode = 'zoom'; wLast = e.timeStamp; return; } // pinch on Mac arrives as ctrl + wheel
+    if (e.timeStamp - wLast > 250) { wMode = null; wDX = 0; wDY = 0; } // a new gesture
+    wLast = e.timeStamp;
+    if (!wMode) {
+      if (e.shiftKey) wMode = 'rotate';
+      else {
+        wDX += Math.abs(e.deltaX); wDY += Math.abs(e.deltaY);
+        if (wDX + wDY < 4) { e.preventDefault(); e.stopPropagation(); return; } // wait for a clear direction
+        wMode = wDX > wDY * 1.5 ? 'rotate' : 'zoom';
+      }
+    }
+    if (wMode === 'rotate') { e.preventDefault(); e.stopPropagation(); map.setBearing(map.getBearing() + (e.shiftKey ? e.deltaY || e.deltaX : e.deltaX) * 0.25); }
   }, { capture: true, passive: false });
-  // Safari trackpad rotate gesture
-  // (Only on devices without a touch screen: on phones, MapLibre's own pinch and twist handle this.)
   if (!navigator.maxTouchPoints) {
-    let g0 = 0;
-    box.addEventListener('gesturestart', (e) => { e.preventDefault(); g0 = e.rotation; });
-    box.addEventListener('gesturechange', (e) => { e.preventDefault(); map.setBearing(map.getBearing() - (e.rotation - g0)); g0 = e.rotation; });
+    let g = null;
+    box.addEventListener('gesturestart', (e) => { e.preventDefault(); g = { r0: e.rotation, last: e.rotation, mode: null }; });
+    box.addEventListener('gesturechange', (e) => {
+      e.preventDefault(); if (!g) return;
+      if (!g.mode) {
+        const turn = Math.abs(e.rotation - g.r0), pinch = Math.abs(Math.log(e.scale || 1));
+        if (turn > 12 && turn > pinch * 120) g.mode = 'rotate';
+        else if (pinch > 0.06) g.mode = 'zoom';
+        g.last = e.rotation;
+        return;
+      }
+      if (g.mode === 'rotate') map.setBearing(map.getBearing() - (e.rotation - g.last));
+      g.last = e.rotation;
+    });
+    box.addEventListener('gestureend', (e) => { e.preventDefault(); g = null; });
   }
 
   // Hover / tap readout
