@@ -72,3 +72,12 @@ test('tile math round trip', () => {
 test('elevation bands', () => {
   assert.equal(bandOf(7000), 0); assert.equal(bandOf(6000), 1); assert.equal(bandOf(4000), 2);
 });
+
+import { snowOf, byDay } from '../src/weather.js';
+test('weather: snow amounts and day pairing', () => {
+  assert.equal(snowOf('Snow likely. New snow accumulation of 2 to 4 inches possible.'), '2–4 in');
+  assert.equal(snowOf('New snow accumulation of less than one inch possible.'), '<1 in');
+  assert.equal(snowOf('Sunny.'), '');
+  const d = byDay([{ startTime: '2026-12-10T18:00:00-08:00', isDaytime: false, name: 'Tonight' }, { startTime: '2026-12-11T06:00:00-08:00', isDaytime: true, name: 'Friday' }, { startTime: '2026-12-11T18:00:00-08:00', isDaytime: false, name: 'Friday Night' }]);
+  assert.equal(d.length, 2); assert.equal(d[1].day.name, 'Friday'); assert.equal(d[1].night.name, 'Friday Night');
+});

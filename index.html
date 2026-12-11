@@ -116,10 +116,10 @@
 <section class="band scene" id="weather"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap">
   <h1>Mountain weather</h1>
   <p class="mute lead">Point forecasts from the National Weather Service for Oregon's mountains.</p>
-  <div class="rng" role="group" aria-label="Location" id="wxpts"></div></div></section>
+  <details class="wxpick" id="wxpick"><summary><span class="small mute">Location</span><b id="wxcur">…</b><span class="wxchg">Change</span></summary><div class="wxopts" id="wxpts"></div></details></div></section>
 <section class="band" style="padding-top:8px"><div class="wrap">
-  <p class="small mute" id="wxmeta"></p>
   <div id="wxbody"><p class="mute">Loading…</p></div>
+  <p class="small mute" id="wxmeta" style="margin-top:14px"></p>
   <div id="wxdisc"></div>
 </div></section>
 </main>
@@ -199,9 +199,11 @@
 <section class="band scene" style="padding-bottom:0"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap" style="padding-bottom:90px"><h1>Community</h1><p class="mute lead">Talk conditions, plan trips and find partners. Never travel in avalanche terrain alone.</p></div></section>
 <section class="band" style="padding-top:0;margin-top:-50px;position:relative"><div class="wrap cgrid">
   <aside style="display:grid;gap:16px">
-    <div class="card"><h3>Groups</h3><nav class="glist" id="glist" aria-label="Groups"></nav>
-      <button class="ghost" id="gnew" type="button" style="width:100%;margin-top:10px">Create a group</button>
-      <form id="gform" hidden style="margin-top:12px"><label>Group name<input id="gname" maxlength="60" required></label><label>What is it for?<textarea id="gdesc" maxlength="300" style="min-height:80px"></textarea></label><label>Home zone<select id="gzone"><option value="">Whole region</option></select></label><button class="go">Create group</button><div class="small mute" id="gstat" role="status"></div></form></div>
+    <div class="card"><div class="seg" id="gtabs" role="group" aria-label="Which communities" style="margin-bottom:12px"></div><nav class="glist" id="glist" aria-label="Communities"></nav>
+      <button class="ghost" id="gnew" type="button" style="width:100%;margin-top:10px">Create a community</button>
+      <form id="gform" hidden style="margin-top:12px"><label>Name<input id="gname" maxlength="60" required placeholder="e.g. Bend splitboard crew"></label><label>What is it for?<textarea id="gdesc" maxlength="300" style="min-height:80px"></textarea></label><label>Home zone<select id="gzone"><option value="">Whole region</option></select></label>
+      <div><span class="small" style="font-weight:600">Who can see it</span><div class="seg" id="gpriv" role="group" aria-label="Who can see it" style="margin-top:6px"><button type="button" data-priv="0" aria-pressed="true">Public</button><button type="button" data-priv="1" aria-pressed="false">Private</button></div><p class="small mute" id="gprivhint" style="margin:6px 0 0">Anyone can see posts and join.</p></div>
+      <button class="go">Create community</button><div class="small mute" id="gstat" role="status"></div></form></div>
     <div class="card safety"><h3>Finding partners safely</h3><ul>
       <li>Meet in town or at the trailhead before committing to a trip.</li>
       <li>Ask about training, experience and gear: beacon, shovel, probe.</li>
