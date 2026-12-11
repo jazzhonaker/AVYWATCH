@@ -1,7 +1,7 @@
 // Map overlays computed in the browser from real elevation tiles:
 //  - danger: each forecast zone colored by its rating for the elevation band of every pixel
 //  - problems: slopes of 30°+ whose aspect and elevation band match today's avalanche problems
-//  - slope: classic slope-angle shading (27°+)
+//  - slope: slope-angle shading (20°+)
 import { DEM_TILES, TREELINE_FT } from './config.js';
 import { L, ASPECTS, rgb } from './util.js';
 import { ratingsFor, problemColor } from './avy.js';
@@ -69,7 +69,7 @@ function zoneMask(zones, z, x, y) {
   return M;
 }
 
-const SLOPE_BANDS = [[27, 29, '#f4e04d'], [30, 31, '#f5a623'], [32, 34, '#ef6c22'], [35, 45, '#d7261e'], [46, 50, '#9b30b0'], [51, 90, '#2a2f55']];
+const SLOPE_BANDS = [[20, 24, '#a8d8a0'], [25, 26, '#d4e86a'], [27, 29, '#f4e04d'], [30, 31, '#f5a623'], [32, 34, '#ef6c22'], [35, 45, '#d7261e'], [46, 50, '#9b30b0'], [51, 90, '#2a2f55']];
 export const SLOPE_LEGEND = SLOPE_BANDS.map(([a, b, c]) => [c, b === 90 ? `${a}°+` : `${a}–${b}°`]);
 const SLOPE_RGB = []; for (let s = 0; s <= 90; s++) { const b = SLOPE_BANDS.find((x) => s >= x[0] && s <= x[1]); SLOPE_RGB[s] = b ? rgb(b[2]) : null; }
 
