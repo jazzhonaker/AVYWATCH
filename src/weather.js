@@ -57,9 +57,9 @@ export function hourlyChart(id, hours) {
   const nightBands = []; let ns = null;
   hours.forEach((h, i) => { if (!h.isDaytime && ns === null) ns = i; if ((h.isDaytime || i === hours.length - 1) && ns !== null) { nightBands.push(`<rect x="${x(ns)}" y="${P.t}" width="${Math.max(0, x(i) - x(ns))}" height="${H - P.t - P.b}" class="wxnight"/>`); ns = null; } });
   return `<div class="wxchart" data-chart="${id}">
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly temperature from ${ts[0]}° to ${ts[ts.length - 1]}°, low ${Math.min(...ts)}°, high ${Math.max(...ts)}°">${nightBands.join('')}${grid.join('')}${frz}<path d="${line}" class="wxline"/>${ticks.join('')}<line class="wxcross" y1="${P.t}" y2="${H - P.b}" x1="-10" x2="-10"/><circle class="wxdot" r="5" cx="-10" cy="-10"/></svg>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly temperature from ${ts[0]}° to ${ts[ts.length - 1]}°, low ${Math.min(...ts)}°, high ${Math.max(...ts)}°">${nightBands.join('')}${grid.join('')}${frz}<path d="${line}" class="wxline"/>${ticks.join('')}<line class="wxcross" y1="${P.t}" y2="${H - P.b}" x1="0" x2="0" style="display:none"/><circle class="wxdot" r="5" cx="0" cy="0" style="display:none"/></svg>
     <div class="small mute wxplab">Chance of precipitation</div>
-    <svg viewBox="0 0 ${W} ${PH}" aria-hidden="true"><line x1="${P.l}" x2="${W - P.r}" y1="${PH}" y2="${PH}" class="wxg"/>${bars}<line class="wxcross" y1="0" y2="${PH}" x1="-10" x2="-10"/></svg>
+    <svg viewBox="0 0 ${W} ${PH}" aria-hidden="true"><line x1="${P.l}" x2="${W - P.r}" y1="${PH}" y2="${PH}" class="wxg"/>${bars}<line class="wxcross" y1="0" y2="${PH}" x1="0" x2="0" style="display:none"/></svg>
     <div class="wxtip" hidden></div><div class="wxmeta2" data-w="${W}" data-l="${P.l}" data-r="${P.r}" data-t="${P.t}" data-h="${H}" data-lo="${lo}" data-hi="${hi}" data-b="${P.b}" hidden></div></div>`;
 }
 function wireCharts(root) {
@@ -72,14 +72,14 @@ function wireCharts(root) {
       const rc = svg.getBoundingClientRect(), vx = ((e.clientX - rc.left) / rc.width) * W;
       const i = Math.max(0, Math.min(hours.length - 1, Math.round(((vx - L) / (W - L - R)) * (hours.length - 1))));
       const h = hours[i], px = L + (i / Math.max(1, hours.length - 1)) * (W - L - R), py = T + (1 - (h.temperature - lo) / (hi - lo)) * (H - T - B);
-      el.querySelectorAll('.wxcross').forEach((c) => { c.setAttribute('x1', px); c.setAttribute('x2', px); });
-      const dot = el.querySelector('.wxdot'); dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+      el.querySelectorAll('.wxcross').forEach((c) => { c.setAttribute('x1', px); c.setAttribute('x2', px); c.style.display = ''; });
+      const dot = el.querySelector('.wxdot'); dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.style.display = '';
       const d = new Date(h.startTime);
       tip.innerHTML = `<b>${esc(d.toLocaleDateString(undefined, { weekday: 'short' }))} ${esc(d.toLocaleTimeString(undefined, { hour: 'numeric' }))}</b><span class="wxtt">${esc(h.temperature)}°F</span>${esc(h.shortForecast)}<br>Wind ${esc(h.windDirection)} ${esc(h.windSpeed)}${popOf(h) != null ? ` · ${esc(popOf(h))}% precip.` : ''}`;
       tip.hidden = false;
       const left = (px / W) * rc.width; tip.style.left = Math.max(0, Math.min(rc.width - tip.offsetWidth, left - tip.offsetWidth / 2)) + 'px';
     };
-    const leave = () => { tip.hidden = true; el.querySelectorAll('.wxcross').forEach((c) => { c.setAttribute('x1', -10); c.setAttribute('x2', -10); }); el.querySelector('.wxdot').setAttribute('cx', -10); };
+    const leave = () => { tip.hidden = true; el.querySelectorAll('.wxcross, .wxdot').forEach((c) => { c.style.display = 'none'; }); };
     el.addEventListener('pointermove', move); el.addEventListener('pointerdown', move); el.addEventListener('pointerleave', leave);
   });
 }
