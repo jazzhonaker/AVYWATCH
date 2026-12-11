@@ -2,6 +2,7 @@
 import { $, esc } from './util.js';
 import { supa, A, onAuth, photoUrl, uploadPhoto } from './supa.js';
 import { setPins, setTempPin, setPickHandler } from './map.js';
+import { badges, reportBtn, onBadges } from './certs.js';
 
 export const TAGS = ['Recent avalanche', 'Shooting cracks', 'Collapsing (whumpf)', 'Wind loading', 'Snowpack test', 'Weather'];
 export const LRES = [['Avalanche on this layer', '#d7261e'], ['Collapsing or cracking', '#f5a623'], ['Propagating test result', '#e86a1f'], ['Non-propagating test result', '#2f6fb0'], ['Layer seen, no test', '#8a96a3']];
@@ -29,12 +30,12 @@ export function obsItem(o, i, pre) {
   const t = tOf(o), tags = o.tags || [], photos = o.photos || [], prof = o.profiles;
   const lay = LAYERS.find((l) => l.id === o.layer_id), lr = LRES.find((r) => r[0] === o.layer_result) || LRES[4];
   return `<details id="${pre}${i}"><summary><span class="pd" style="background:${obsColor(o)}"></span><div><b>${esc(o.location_name)}</b><span class="meta">${esc(fmtT(t))} · ${esc(ago(t))}${o.zone_name ? ' · ' + esc(o.zone_name) : ''}</span></div>${photos.length ? `<span class="pc">${photos.length} photo${photos.length > 1 ? 's' : ''}</span>` : '<span></span>'}</summary>
-  <div class="body"><div><a class="who" href="#p-${esc(o.user_id)}">${avatar(prof, 30, o.user_id)}<span>${esc(nameOf(prof))}</span></a></div>
+  <div class="body"><div><a class="who" href="#p-${esc(o.user_id)}">${avatar(prof, 30, o.user_id)}<span>${esc(nameOf(prof))}</span></a> ${badges(o.user_id)}</div>
   ${tags.length ? `<div>${tags.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}
   ${lay ? `<p class="small" style="margin:0"><span class="pd" style="display:inline-block;vertical-align:-2px;background:${lr[1]}"></span> <b>${esc(lay.name)}</b> · ${esc(lr[0])}</p>` : ''}
   ${o.notes ? `<p>${esc(o.notes)}</p>` : ''}
   ${photos.length ? `<div class="phs">${photos.map((p) => `<button type="button" class="ph" data-src="${esc(photoUrl(p))}" aria-label="Open photo"><img src="${esc(photoUrl(p))}" alt="Observation photo" loading="lazy"></button>`).join('')}</div>` : ''}
-  <p class="small mute">${Number.isFinite(o.elev_ft) ? esc(o.elev_ft.toLocaleString()) + ' ft · ' : ''}${o.aspect ? esc(o.aspect) + '-facing · ' : ''}${esc(o.lat.toFixed(3))}, ${esc(o.lon.toFixed(3))}${A.session && (A.session.user.id === o.user_id || A.admin) ? ` · <button type="button" class="linkbtn" data-odel="${esc(o.id)}">Delete</button>` : ''}</p></div></details>`;
+  <p class="small mute">${Number.isFinite(o.elev_ft) ? esc(o.elev_ft.toLocaleString()) + ' ft · ' : ''}${o.aspect ? esc(o.aspect) + '-facing · ' : ''}${esc(o.lat.toFixed(3))}, ${esc(o.lon.toFixed(3))}${A.session && (A.session.user.id === o.user_id || A.admin) ? ` · <button type="button" class="linkbtn" data-odel="${esc(o.id)}">Delete</button>` : ''}${reportBtn('observation', o.id, `${o.location_name}: ${o.notes || ''}`, o.user_id)}</p></div></details>`;
 }
 
 function draw() {
@@ -157,6 +158,7 @@ export function initObservations() {
   });
   resetForm();
   onAuth(() => { drawForm(); if (OBS.length || LAYERS.length) draw(); });
+  onBadges(() => { if (OBS.length) draw(); });
   drawForm();
   if (supa) supa.channel('observations-feed').on('postgres_changes', { event: '*', schema: 'public', table: 'observations' }, () => load()).subscribe();
 }

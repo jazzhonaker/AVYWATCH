@@ -3,6 +3,7 @@ import { $, esc } from './util.js';
 import { supa, A, onAuth } from './supa.js';
 import { avatar, nameOf, ago } from './observations.js';
 import { openSignIn } from './account.js';
+import { badges, reportBtn, onBadges } from './certs.js';
 
 const PT = { conditions: ['Conditions', '#2f6fb0', 'light-dark(#e6f0fa,#1b2b3b)'], partner: ['Partner wanted', '#1f7a4d', 'light-dark(#e3f5ea,#17301f)'], question: ['Question', '#7a5bb0', 'light-dark(#efe9fb,#2a2238)'] };
 const LEVELS = ['Any experience', 'Some backcountry experience', 'Avalanche trained (AVY 1+)', 'Advanced (AVY 2 / Pro)'];
@@ -60,13 +61,13 @@ function render() {
 function postCard(p) {
   const t = PT[p.type] || PT.conditions, cs = CMTS.filter((c) => c.post_id === p.id), g = GROUPS.find((x) => x.id === p.group_id), uid = me();
   const ints = p.post_interest || [], mineInt = uid && ints.some((i) => i.user_id === uid), mine = uid && p.user_id === uid;
-  return `<article class="card post"><div class="phd">${avatar(p.profiles, 40, p.user_id)}<div><a class="who" href="#p-${esc(p.user_id)}"><span>${esc(nameOf(p.profiles))}</span></a><div class="t">${esc(ago(new Date(p.created_at).getTime()))}${!GSEL && g ? ` · in <a href="#g-${esc(g.id)}">${esc(g.name)}</a>` : ''}</div></div>
+  return `<article class="card post"><div class="phd">${avatar(p.profiles, 40, p.user_id)}<div><a class="who" href="#p-${esc(p.user_id)}"><span>${esc(nameOf(p.profiles))}</span></a> ${badges(p.user_id)}<div class="t">${esc(ago(new Date(p.created_at).getTime()))}${!GSEL && g ? ` · in <a href="#g-${esc(g.id)}">${esc(g.name)}</a>` : ''}</div></div>
     <span class="ptype" style="color:${t[1]};background:${t[2]}">${t[0]}</span></div>
     <p style="margin:0;white-space:pre-wrap">${esc(p.body)}</p>
     ${p.type === 'partner' && p.trip_date ? `<div class="trip"><div><span>When</span>${esc(new Date(p.trip_date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</div><div><span>Where</span>${esc(p.trip_area || '')}</div><div><span>Looking for</span>${esc(p.trip_level || '')}</div><div><span>Spots open</span>${esc(String(p.trip_spots || 1))}</div></div>` : ''}
     <div class="pact">${p.type === 'partner' ? `<button class="${mineInt ? 'go' : 'ghost'}" type="button" data-int="${esc(p.id)}" ${uid && !mine ? '' : 'disabled'}>${mineInt ? 'You\'re interested' : 'I\'m interested'}</button><span class="stackav">${ints.slice(0, 5).map((i) => avatar(i.profiles, 28, i.user_id)).join('')}</span><span class="small mute">${ints.length ? ints.length + ' interested' : ''}</span>` : ''}
-      <span class="small mute" style="margin-left:auto">${cs.length} comment${cs.length === 1 ? '' : 's'}</span>${mine || A.admin ? `<button class="ghost" type="button" data-pdel="${esc(p.id)}" style="min-height:36px;padding:4px 10px">Delete</button>` : ''}</div>
-    <div class="cmts">${cs.map((c) => `<div class="cmt">${avatar(c.profiles, 30, c.user_id)}<div><a class="who" href="#p-${esc(c.user_id)}"><b>${esc(nameOf(c.profiles))}</b></a> <span class="small mute">${esc(ago(new Date(c.created_at).getTime()))}</span>${(uid && c.user_id === uid) || A.admin ? ` <button type="button" class="linkbtn" data-cdel="${esc(c.id)}">Delete</button>` : ''}<br>${esc(c.body)}</div></div>`).join('')}
+      <span class="small mute" style="margin-left:auto">${cs.length} comment${cs.length === 1 ? '' : 's'}</span>${mine || A.admin ? `<button class="ghost" type="button" data-pdel="${esc(p.id)}" style="min-height:36px;padding:4px 10px">Delete</button>` : ''}${reportBtn('post', p.id, p.body, p.user_id)}</div>
+    <div class="cmts">${cs.map((c) => `<div class="cmt">${avatar(c.profiles, 30, c.user_id)}<div><a class="who" href="#p-${esc(c.user_id)}"><b>${esc(nameOf(c.profiles))}</b></a> ${badges(c.user_id, 1)} <span class="small mute">${esc(ago(new Date(c.created_at).getTime()))}</span>${(uid && c.user_id === uid) || A.admin ? ` <button type="button" class="linkbtn" data-cdel="${esc(c.id)}">Delete</button>` : ''}${reportBtn('comment', c.id, c.body, c.user_id)}<br>${esc(c.body)}</div></div>`).join('')}
       ${uid ? `<form class="cform" data-pid="${esc(p.id)}">${avatar(A.me, 30, uid)}<input maxlength="1000" placeholder="Write a comment…" aria-label="Write a comment"><button class="ghost">Send</button></form>` : ''}</div></article>`;
 }
 
@@ -116,6 +117,7 @@ export function initCommunity(getZones) {
     $('gform').reset(); $('gform').hidden = true; location.hash = 'g-' + data.id;
   });
   onAuth(() => { if (active) render(); });
+  onBadges(() => { if (active) render(); });
   if (supa) supa.channel('community-feed')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => active && load())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => active && load())

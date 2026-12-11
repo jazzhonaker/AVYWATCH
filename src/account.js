@@ -3,6 +3,7 @@ import { $, esc } from './util.js';
 import { supa, A, onAuth, sendSignInLink, signOut, refreshMe, uploadPhoto } from './supa.js';
 import { avatar, nameOf, obsItem, observationsBy, ago } from './observations.js';
 import { contactCard, wireContacts, loadPrivate } from './plan.js';
+import { certCard, wireCertCard, badges } from './certs.js';
 
 const TRAIN = ['None yet', 'Avalanche awareness class', 'Level 1 / Rec 1', 'Level 2 / Rec 2', 'Avalanche rescue course', 'Pro 1', 'Pro 2', 'Professional forecaster or guide'];
 const ACTS = ['Backcountry skiing', 'Splitboarding', 'Snowmobiling', 'Snowshoeing', 'Mountaineering', 'Ice climbing', 'Ski patrol', 'Search and rescue'];
@@ -47,15 +48,16 @@ export async function renderProfile() {
   if (viewing !== pid || editing) return;
   const av = list.filter((o) => (o.tags || []).includes('Recent avalanche')).length, zs = new Set(list.map((o) => o.zone_id).filter(Boolean)).size, last = list[0] ? new Date(list[0].observed_at).getTime() : 0;
   const zn = zones().find((z) => z.id === pr.home_zone);
-  el.innerHTML = `<div class="phead">${avatar(pr, 132, pid)}<div><h1>${esc(nameOf(pr))}</h1>${pr.headline ? `<p class="hl">${esc(pr.headline)}</p>` : ''}
+  el.innerHTML = `<div class="phead">${avatar(pr, 132, pid)}<div><h1>${esc(nameOf(pr))}</h1>${badges(pid, 6) ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px">${badges(pid, 6)}</div>` : ''}${pr.headline ? `<p class="hl">${esc(pr.headline)}</p>` : ''}
     <div class="pmeta">${zn ? `<span>Home zone: ${esc(zn.name)}</span>` : ''}${pr.training ? `<span>${esc(pr.training)} (self-reported)</span>` : ''}<span>Member since ${esc(new Date(pr.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</span></div></div>
     ${mine ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="pedit" type="button">Edit profile</button><button class="ghost" id="pout" type="button">Sign out</button></div>' : ''}</div>
     ${mine && !pr.name ? '<p class="sos" style="margin-top:16px;background:var(--accs);color:var(--acc)">Add your name so people know who posted your observations.</p>' : ''}
     <div class="pstats"><div><b>${list.length}</b><span>Observations</span></div><div><b>${av}</b><span>Avalanches reported</span></div><div><b>${zs}</b><span>Zones observed</span></div><div><b>${last ? esc(ago(last)) : '—'}</b><span>Last report</span></div></div>
     <div class="pgrid"><div style="display:grid;gap:16px">
       <div class="card"><h3>About</h3><p style="margin:0;white-space:pre-wrap">${pr.bio ? esc(pr.bio) : `<span class="mute">${mine ? 'Add a short bio so others know your background.' : 'No bio yet.'}</span>`}</p></div>
-      <div class="card"><h3>Activities</h3><div>${(pr.activities || []).map((a) => `<span class="chip" style="margin-bottom:6px">${esc(a)}</span>`).join('') || '<span class="mute">Nothing listed yet.</span>'}</div><p class="small mute" style="margin:10px 0 0">Verified certifications are coming soon.</p></div>${mine ? contactCard() : ''}</div>
+      <div class="card"><h3>Activities</h3><div>${(pr.activities || []).map((a) => `<span class="chip" style="margin-bottom:6px">${esc(a)}</span>`).join('') || '<span class="mute">Nothing listed yet.</span>'}</div></div><div id="pcerts"></div>${mine ? contactCard() : ''}</div>
       <div><h3>Observations (${list.length})</h3><div class="olist">${list.map((o, i) => obsItem(o, i, 'pob-')).join('') || `<p class="mute">${mine ? 'You haven\'t posted any observations yet. <a href="#obs">Add one</a>.' : 'No observations yet.'}</p>`}</div></div></div>`;
+  certCard(pid, mine).then((h) => { if (viewing === pid && !editing && $('pcerts')) { $('pcerts').innerHTML = h; if (mine) wireCertCard(() => renderProfile()); } });
   if (mine) { wireContacts(() => renderProfile()); $('pedit').addEventListener('click', () => editProfile(pr)); $('pout').addEventListener('click', async () => { await signOut(); location.hash = 'forecast'; }); }
 }
 
