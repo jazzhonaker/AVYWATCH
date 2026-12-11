@@ -172,22 +172,29 @@ function wireControls() {
     }
     if (wMode === 'rotate') { e.preventDefault(); e.stopPropagation(); map.setBearing(map.getBearing() + (e.shiftKey ? e.deltaY || e.deltaX : e.deltaX) * 0.25); }
   }, { capture: true, passive: false });
-  if (!navigator.maxTouchPoints) {
+  // Safari on a Mac sends its own pinch/twist "gesture" events. We do the zoom (and twist-rotate) ourselves from them,
+  // and ignore Safari's duplicate pinch-as-wheel events while a gesture is going, so pinch always works exactly once.
+  if (!navigator.maxTouchPoints && 'GestureEvent' in window) {
     let g = null;
-    box.addEventListener('gesturestart', (e) => { e.preventDefault(); g = { r0: e.rotation, last: e.rotation, mode: null }; });
+    const around = (e) => { const r = box.getBoundingClientRect(); return map.unproject([e.clientX - r.left, e.clientY - r.top]); };
+    box.addEventListener('wheel', (e) => { if (g && e.ctrlKey) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true, passive: false });
+    box.addEventListener('gesturestart', (e) => { e.preventDefault(); map.stop(); g = { r0: e.rotation, last: e.rotation, s: e.scale || 1, z0: map.getZoom(), mode: null }; });
     box.addEventListener('gesturechange', (e) => {
       e.preventDefault(); if (!g) return;
+      const scale = e.scale || 1;
       if (!g.mode) {
-        const turn = Math.abs(e.rotation - g.r0), pinch = Math.abs(Math.log(e.scale || 1));
+        const turn = Math.abs(e.rotation - g.r0), pinch = Math.abs(Math.log(scale));
         if (turn > 12 && turn > pinch * 120) g.mode = 'rotate';
-        else if (pinch > 0.06) g.mode = 'zoom';
+        else if (pinch > 0.03) { g.mode = 'zoom'; g.s = scale; g.z0 = map.getZoom(); }
         g.last = e.rotation;
         return;
       }
-      if (g.mode === 'rotate') map.setBearing(map.getBearing() - (e.rotation - g.last));
-      g.last = e.rotation;
+      if (g.mode === 'rotate') { map.setBearing(map.getBearing() - (e.rotation - g.last)); g.last = e.rotation; return; }
+      let at = null; try { at = around(e); } catch (err) { /* off the map */ }
+      const z = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), g.z0 + Math.log2(scale / g.s)));
+      at ? map.zoomTo(z, { around: at, duration: 0 }) : map.setZoom(z);
     });
-    box.addEventListener('gestureend', (e) => { e.preventDefault(); g = null; });
+    box.addEventListener('gestureend', (e) => { e.preventDefault(); setTimeout(() => { g = null; }, 120); });
   }
 
   // Hover / tap readout
