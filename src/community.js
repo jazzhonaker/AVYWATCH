@@ -25,7 +25,7 @@ async function load() {
   const [g, m, p] = await Promise.all([
     supa.from('groups').select('*').order('created_at'),
     supa.from('group_members').select('group_id, user_id, status, profiles(name, photo_path)'),
-    supa.from('posts').select('*, profiles(name, photo_path), post_interest(user_id, profiles(name, photo_path))').order('created_at', { ascending: false }).limit(200),
+    supa.from('posts').select('*, profiles!posts_user_id_fkey(name, photo_path), post_interest(user_id, profiles(name, photo_path))').order('created_at', { ascending: false }).limit(200),
   ]);
   if (g.error || m.error || p.error) { $('gmain').innerHTML = '<p class="err">Couldn\'t load the community right now.</p>'; return; }
   GROUPS = g.data || []; MEMB = m.data || []; POSTS = p.data || [];
@@ -47,7 +47,7 @@ function render() {
   $('glist').innerHTML = `<a href="#community" aria-current="${!g}"><span class="gic" style="background:#22303d">All</span><span><b>${GTAB === 'mine' ? 'Your feed' : 'Latest posts'}</b><small>${GTAB === 'mine' ? 'Posts from your communities' : 'From every community you can see'}</small></span></a>` +
     (shown.length ? shown.map((x) => { const st = statusIn(x.id), see = canSee(x);
       return `<a href="#g-${esc(x.id)}" aria-current="${x.id === GSEL}"><span class="gic" style="background:${gcol(x)}">${gini(x)}</span><span><b>${esc(x.name)}${x.is_private ? ' ' + LOCK : ''}</b><small>${st === 'pending' ? 'Request sent' : see ? `${membersOf(x.id).length} members · ${POSTS.filter((p) => p.group_id === x.id).length} posts` : 'Private community'}</small></span></a>`; }).join('')
-      : `<p class="small mute" style="margin:8px 4px">${uid ? 'You haven\'t joined any communities yet. Browse All communities, or create one for your friends.' : 'Sign in to see your communities.'}</p>`);
+      : `<p class="small mute" style="margin:8px 4px">${GTAB === 'all' ? 'No communities yet. Create the first one.' : uid ? 'You haven\'t joined any communities yet. Browse All communities, or create one for your friends.' : 'Sign in to see your communities.'}</p>`);
   const st = g ? statusIn(g.id) : null, member = st === 'member', owner = g && uid && g.created_by === uid, see = g && canSee(g);
   let posts = POSTS.filter((p) => (g ? p.group_id === g.id : GTAB !== 'mine' || mine.some((x) => x.id === p.group_id))); if (PF !== 'all') posts = posts.filter((p) => p.type === PF);
   const pend = g && (owner || A.admin) ? pendingOf(g.id) : [];
