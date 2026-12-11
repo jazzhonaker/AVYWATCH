@@ -57,7 +57,13 @@ nav[aria-label=Main] a{flex:none;white-space:nowrap;text-align:center}
   .top{flex-direction:column;align-items:stretch}
   .obs-top{flex-direction:column;align-items:stretch}
   .flt{flex-wrap:wrap}.flt h2{flex:1 1 100%}
-  .zchips{display:grid;grid-template-columns:1fr 1fr}
+  .zchips{grid-template-columns:1fr}
 }
 .laybody .seg[aria-label='Map layer']{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.zchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.zgroup{display:grid;gap:6px;align-content:start}.zgh{font-size:13px;font-weight:600;color:var(--mute);text-align:center}
+.zchips button{justify-content:center;width:100%}.zchips .zr{font-size:13px;color:var(--mute)}.zchips .zr::before{content:'· '}.zchips button[aria-pressed=true] .zr{color:inherit}
 .wp{width:24px;height:24px;border-radius:50%;background:#14181c;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 11px/1 Barlow,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none}
+
+.cbadge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;line-height:1;padding:3px 7px 3px 5px;border-radius:999px;color:#1f7a4d;background:light-dark(#e3f5ea,#17301f);vertical-align:2px;white-space:nowrap}
+.cbadge svg{width:11px;height:11px}

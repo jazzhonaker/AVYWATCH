@@ -7,6 +7,7 @@ import { initAuth } from './supa.js';
 import { initObservations, setActive as setObsActive, setZoneOptions } from './observations.js';
 import { initAccount, renderProfile } from './account.js';
 import { initCommunity, showCommunity, setZoneOptionsCommunity } from './community.js';
+import { initReports, initReview, renderReview, loadBadges } from './certs.js';
 import { initPlan, showPlan, setPlanDay } from './plan.js';
 import { rose, scale, sceneArt } from './draw.js';
 import { showWeather, setDiscussion } from './weather.js';
@@ -20,7 +21,8 @@ const cur = () => zones.find((z) => z.id === zone);
 
 // ---------- Forecast page ----------
 function drawChips() {
-  $('chips').innerHTML = zones.map((z) => { const w = Math.max(...ratingsFor(z, day)); return `<button data-z="${esc(z.id)}" aria-pressed="${z.id === zone}"><span class="dot" style="background:${lvl(w).c}"></span>${esc(z.name)} · ${lvl(w).name}</button>`; }).join('');
+  const centers = [...new Set(zones.map((z) => z.centerName))];
+  $('chips').innerHTML = centers.map((c) => `<div class="zgroup"><div class="zgh">${esc(c)}</div>${zones.filter((z) => z.centerName === c).map((z) => { const w = Math.max(...ratingsFor(z, day)); return `<button data-z="${esc(z.id)}" aria-pressed="${z.id === zone}"><span class="dot" style="background:${lvl(w).c}"></span><span>${esc(z.name)}</span><span class="zr">${lvl(w).name}</span></button>`; }).join('')}</div>`).join('');
 }
 function drawBar(w) {
   $('dbar').innerHTML = L.slice(1).map((l) => `<div class="${l.n === w ? 'on' : ''}" style="background:${l.c};color:${l.t}" title="${l.n} ${l.name}"><span>${l.n}</span><span class="nm">${l.name}</span></div>`).join('');
@@ -32,13 +34,15 @@ function drawSummary() {
   $('title').textContent = 'Avalanche forecast · ' + z.name;
   $('issued').textContent = f && f.published ? `Issued ${fmtTime(f.published)}${f.expires ? ' · expires ' + fmtTime(f.expires) : ''}${f.author ? ' · ' + f.author : ''}` : (z.offSeason ? 'Off season: no regular forecasts right now.' : 'Loading the latest forecast…');
   $('zname').textContent = z.name + (day === 'current' ? ' · today' : ' · tomorrow');
+  $('zcenter').textContent = z.centerName;
   const b = $('biglvl'); b.textContent = w + ' · ' + lvl(w).name; b.style.background = lvl(w).c; b.style.color = lvl(w).t;
   $('bigtxt').textContent = ADV[w];
   const band = (pts, l, ty) => `<polygon points="${pts}" fill="${lvl(l).c}" stroke="var(--card)" stroke-width="2"/><text x="100" y="${ty}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="${lvl(l).t}">${l || '–'}</text>`;
   $('mtn').innerHTML = band('100,8 131,55 69,55', r[0], 47) + band('69,55 131,55 161,100 39,100', r[1], 84) + band('39,100 161,100 192,146 8,146', r[2], 129);
   $('erows').innerHTML = r.map((l, i) => `<div class="erow"><div class="sw" style="background:${lvl(l).c};color:${lvl(l).t}">${l || '–'}</div><div><b>${lvl(l).name}</b><br><span>${ELEV[i]}</span></div></div>`).join('');
   $('offlink').href = z.link || z.centerLink || OFFICIAL_URL;
-  $('bline').innerHTML = f && f.bottomLine ? cleanHtml(f.bottomLine) : esc(z.travelAdvice || 'Bottom line not available.');
+  const noRating = w === 0;
+  $('bline').innerHTML = (noRating ? `<p style="margin:0 0 8px"><b>${esc(z.centerName)} isn't issuing danger ratings for ${esc(z.name)} right now.</b> ${f && f.type === 'summary' ? 'They published a summary instead:' : 'Check their site for the latest information.'}</p>` : '') + (f && f.bottomLine ? cleanHtml(f.bottomLine) : esc(z.travelAdvice || (noRating ? '' : 'Bottom line not available.')));
   $('disc').innerHTML = f ? (f.discussion ? cleanHtml(f.discussion) : '<p class="mute">No discussion in this forecast.</p>') : '<p class="mute">Loading…</p>';
   const probs = (f && f.problems) || [];
   $('plist').innerHTML = probs.length ? probs.map((p, i) => `<article class="card prob"><div class="ptag"><i class="dot" style="display:inline-block;background:${problemColor(p.name, i)};vertical-align:-1px"></i> Problem ${i + 1}</div><h3 style="margin:0">${esc(p.name)}</h3>
@@ -73,14 +77,14 @@ async function start() {
 }
 
 // ---------- Pages ----------
-const VIEWS = { f: 'vF', n: 'vN', w: 'vW', o: 'vO', l: 'vL', c: 'vC', a: 'vA', p: 'vP' };
+const VIEWS = { f: 'vF', n: 'vN', w: 'vW', o: 'vO', l: 'vL', c: 'vC', a: 'vA', p: 'vP', r: 'vR' };
 let view = null;
 function route() {
   const h = location.hash.slice(1);
-  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h === 'plan' ? 'n' : h.startsWith('obs') ? 'o' : (h === 'community' || h.startsWith('g-')) ? 'c' : (h === 'profile' || h.startsWith('p-')) ? 'p' : 'f';
+  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h === 'plan' ? 'n' : h.startsWith('obs') ? 'o' : (h === 'community' || h.startsWith('g-')) ? 'c' : (h === 'profile' || h.startsWith('p-')) ? 'p' : h === 'review' ? 'r' : 'f';
   const prev = view; view = v;
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
-  const key = { f: 'forecast', n: 'plan', w: 'weather', o: 'obs', l: 'learn', c: 'community', a: 'about', p: 'profile' }[v];
+  const key = { f: 'forecast', n: 'plan', w: 'weather', o: 'obs', l: 'learn', c: 'community', a: 'about', p: 'profile', r: 'review' }[v];
   $('mainnav').classList.remove('open'); $('menubtn').setAttribute('aria-expanded', 'false');
   document.querySelectorAll('nav[aria-label=Main] a').forEach((a) => a.toggleAttribute('aria-current', false));
   const cur = document.querySelector(`nav[aria-label=Main] a[href="#${key}"]`); if (cur && (v !== 'p' || h === 'profile')) cur.setAttribute('aria-current', 'page');
@@ -92,6 +96,7 @@ function route() {
   if (v === 'o' && prev !== 'o') setObsActive(true);
   if (v === 'w') showWeather();
   if (v === 'p') renderProfile();
+  if (v === 'r') renderReview();
   const el = h && h !== key && !h.startsWith('p-') && !h.startsWith('g-') && document.getElementById(h);
   requestAnimationFrame(() => (el ? el.scrollIntoView() : window.scrollTo(0, 0)));
 }
@@ -105,7 +110,10 @@ initAccount(() => zones);
 initCommunity(() => zones);
 initPlan((d) => { day = d; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.day === d)); setDay(d); drawSummary(); });
 $('menubtn').addEventListener('click', () => { const o = !$('mainnav').classList.contains('open'); $('mainnav').classList.toggle('open', o); $('menubtn').setAttribute('aria-expanded', String(o)); });
+initReports();
+initReview();
 initAuth();
+loadBadges();
 addEventListener('hashchange', route);
 route();
 start();

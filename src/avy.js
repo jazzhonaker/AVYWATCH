@@ -1,7 +1,7 @@
 // Live avalanche forecast data from avalanche.org (public API, v2).
 // Requests go through our own /api/avy proxy (netlify/functions/avy.mjs), which adds caching
 // and avoids browser cross-site limits. If the proxy is missing, we try the API directly.
-import { CENTER_ID } from './config.js';
+import { REGION_STATE, CENTER_IDS } from './config.js';
 import { ASPECTS } from './util.js';
 
 const API = 'https://api.avalanche.org/v2/public/';
@@ -58,6 +58,7 @@ export function parseDanger(arr) {
 
 export function parseForecast(f) {
   return {
+    type: f.product_type || '',
     published: f.published_time || null,
     expires: f.expires_time || null,
     author: f.author || '',
@@ -71,13 +72,19 @@ export function parseForecast(f) {
 
 // The map layer lists each forecast zone with its outline and today's overall danger.
 export async function loadZones() {
-  const fc = await getJSON(`products/map-layer/${CENTER_ID}`);
-  const feats = Array.isArray(fc && fc.features) ? fc.features : [];
+  let feats = [];
+  try { const fc = await getJSON('products/map-layer'); feats = (fc.features || []).filter((f) => (f.properties || {}).state === REGION_STATE); } catch (e) { /* fall back below */ }
+  if (!feats.length) {
+    const all = await Promise.all(CENTER_IDS.map((c) => getJSON(`products/map-layer/${c}`).catch(() => null)));
+    feats = all.flatMap((fc) => (fc && fc.features) || []).filter((f) => !(f.properties || {}).state || f.properties.state === REGION_STATE);
+  }
   return feats.map((f) => {
     const p = f.properties || {};
     return {
       id: String(f.id ?? p.id ?? p.name),
       name: String(p.name || 'Forecast zone'),
+      centerId: String(p.center_id || ''),
+      centerName: String(p.center || 'Avalanche center'),
       overall: rating(p.danger_level),
       offSeason: !!p.off_season,
       travelAdvice: String(p.travel_advice || ''),
@@ -86,11 +93,11 @@ export async function loadZones() {
       geometry: f.geometry,
       forecast: null,
     };
-  }).filter((z) => z.geometry);
+  }).filter((z) => z.geometry && z.centerId).sort((a, b) => a.centerName.localeCompare(b.centerName) || a.name.localeCompare(b.name));
 }
 
 export async function loadForecast(zone) {
-  const f = await getJSON(`product?type=forecast&center_id=${encodeURIComponent(CENTER_ID)}&zone_id=${encodeURIComponent(zone.id)}`);
+  const f = await getJSON(`product?type=forecast&center_id=${encodeURIComponent(zone.centerId)}&zone_id=${encodeURIComponent(zone.id)}`);
   zone.forecast = parseForecast(f || {});
   return zone.forecast;
 }
@@ -104,6 +111,6 @@ export function ratingsFor(zone, day) {
 
 export const PROBLEM_COLORS = {
   'wind slab': '#e0438a', 'storm slab': '#4a63e0', 'persistent slab': '#8a2be2', 'deep persistent slab': '#5a189a',
-  'wet slab': '#0f9b8e', 'loose wet': '#2a9d8f', 'loose dry': '#64a6e8', 'cornice': '#c2185b', 'glide': '#8d6e63',
+  'wet slab': '#0f9b8e', 'loose wet': '#2a9d8f', 'wet loose': '#2a9d8f', 'loose dry': '#64a6e8', 'dry loose': '#64a6e8', 'cornice': '#c2185b', 'glide': '#8d6e63',
 };
 export const problemColor = (name, i = 0) => PROBLEM_COLORS[String(name).toLowerCase()] || ['#e0438a', '#4a63e0', '#8a2be2', '#0f9b8e'][i % 4];

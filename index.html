@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AVYWATCH · Central Cascades avalanche forecast</title>
-<meta name="description" content="Avalanche conditions for the Central Oregon Cascades: the official forecast on a 3D topo map, problem terrain, mountain weather and avalanche education.">
+<title>AVYWATCH · Oregon avalanche forecasts</title>
+<meta name="description" content="Avalanche conditions across Oregon: official avalanche center forecasts on a 3D topo map, problem terrain, mountain weather, field observations, trip planning and avalanche education.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,11 +12,11 @@
 </head>
 <body>
 <header><div class="wrap">
-  <a class="brand" href="#forecast"><svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bd5"/><stop offset="1" stop-color="#2f6fb0"/></linearGradient></defs><circle cx="26" cy="7" r="4" fill="#F7941E"/><path d="M1 27 12 7l6 10 4-5 11 15z" fill="url(#lg)"/><path d="M12 7l3.4 5.8-2 1.2-1.4-1.6-1.6 1.6-1.6-1z" fill="#fff"/></svg>AVYWATCH <small>Central Cascades</small></a>
+  <a class="brand" href="#forecast"><svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bd5"/><stop offset="1" stop-color="#2f6fb0"/></linearGradient></defs><circle cx="26" cy="7" r="4" fill="#F7941E"/><path d="M1 27 12 7l6 10 4-5 11 15z" fill="url(#lg)"/><path d="M12 7l3.4 5.8-2 1.2-1.4-1.6-1.6 1.6-1.6-1z" fill="#fff"/></svg>AVYWATCH <small>Oregon</small></a>
   <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="mainnav"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Menu</span></button>
-  <nav aria-label="Main" id="mainnav"><a href="#forecast">Forecast</a><a href="#plan">Plan a trip</a><a href="#weather">Weather</a><a href="#obs">Observations</a><a href="#learn">Avalanche info</a><a href="#community">Community</a><a href="#about">About &amp; safety</a><a href="#profile" class="me" id="meLink" hidden><span id="meAv"></span><span id="meTxt">Sign in</span></a></nav>
+  <nav aria-label="Main" id="mainnav"><a href="#forecast">Forecast</a><a href="#plan">Plan a trip</a><a href="#weather">Weather</a><a href="#obs">Observations</a><a href="#learn">Avalanche info</a><a href="#community">Community</a><a href="#about">About &amp; safety</a><a href="#review" id="revLink" hidden>Review <span id="revN"></span></a><a href="#profile" class="me" id="meLink" hidden><span id="meAv"></span><span id="meTxt">Sign in</span></a></nav>
 </div></header>
-<div class="demo" id="srcbar">Forecast from the <b>Central Oregon Avalanche Center</b> via <a href="https://www.avalanche.org">avalanche.org</a>. Always read the official forecast before going into avalanche terrain.</div>
+<div class="demo" id="srcbar">Forecasts from Oregon's avalanche centers via <a href="https://www.avalanche.org">avalanche.org</a>. Always read the official forecast before going into avalanche terrain.</div>
 
 <main id="vF">
 <section class="band" id="forecast" style="padding-bottom:18px"><div class="wrap">
@@ -59,7 +59,7 @@
 
 <section class="band" style="padding-top:18px"><div class="wrap sum">
   <div class="card">
-    <h3 id="zname">Forecast zone</h3>
+    <p class="small mute" style="margin:0" id="zcenter"></p><h3 id="zname">Forecast zone</h3>
     <div class="big"><div class="lvl" id="biglvl">…</div><div class="mute small" id="bigtxt"></div></div>
     <div class="elev"><svg viewBox="0 0 200 150" id="mtn" aria-hidden="true"></svg><div id="erows"></div></div>
     <p class="small" style="margin:14px 0 0"><a id="offlink" href="https://www.avalanche.org">Read the full official forecast</a></p>
@@ -115,7 +115,7 @@
 <main id="vW" hidden>
 <section class="band scene" id="weather"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap">
   <h1>Mountain weather</h1>
-  <p class="mute lead">Point forecasts from the National Weather Service for spots in the Central Cascades.</p>
+  <p class="mute lead">Point forecasts from the National Weather Service for Oregon's mountains.</p>
   <div class="rng" role="group" aria-label="Location" id="wxpts"></div></div></section>
 <section class="band" style="padding-top:8px"><div class="wrap">
   <p class="small mute" id="wxmeta"></p>
@@ -172,6 +172,21 @@
 <div class="pcover"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg></div>
 <section class="band" style="padding-top:0"><div class="wrap" id="pbody"><p class="mute" style="padding-top:100px">Loading profile…</p></div></section>
 </main>
+
+<main id="vR" hidden><section class="band"><div class="wrap">
+<h1>Review</h1><p class="mute lead">Moderator tools: check certification proofs and handle reported content.</p>
+<div class="seg" id="rtab" role="group" aria-label="Review queue" style="max-width:420px;margin-bottom:18px"><button type="button" data-q="certs" aria-pressed="true">Certifications <span id="certN"></span></button><button type="button" data-q="reports" aria-pressed="false">Reports <span id="repN"></span></button></div>
+<div id="rcerts"><div class="seg" id="rvf" role="group" aria-label="Status" style="max-width:420px;margin-bottom:14px"><button type="button" data-s="pending" aria-pressed="true">Pending</button><button type="button" data-s="approved" aria-pressed="false">Approved</button><button type="button" data-s="rejected" aria-pressed="false">Rejected</button></div><div id="rlist" style="display:grid;gap:14px"></div></div>
+<div id="rreps" hidden><div id="replist" style="display:grid;gap:14px"></div></div>
+</div></section></main>
+
+<div id="rdlg" class="dlg" hidden role="dialog" aria-label="Report"><form class="card" id="rdform" style="width:min(440px,100%);gap:10px">
+  <h3 style="margin:0">Report this</h3>
+  <p class="small mute" style="margin:0">A moderator will look at it. The person who posted it won't see who reported it.</p>
+  <div id="rdopts" role="radiogroup" aria-label="Reason"></div>
+  <label>More detail (optional)<textarea id="rdmore" maxlength="300" rows="3"></textarea></label>
+  <div style="display:flex;gap:8px"><button class="go">Send report</button><button class="ghost" type="button" id="rdcancel">Cancel</button></div>
+  <div class="small mute" id="rdstat" role="status"></div></form></div>
 
 <div id="sdlg" class="dlg" hidden role="dialog" aria-label="Sign in"><form class="card" id="sform" style="width:min(420px,100%);gap:12px">
   <h3 style="margin:0">Sign in to AVYWATCH</h3>
@@ -333,8 +348,8 @@
 <section class="band scene"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap"><h1>About &amp; safety</h1><p class="mute lead">How AVYWATCH relates to the official forecast, the rules for using it, and how we handle your information.</p>
   <nav class="toc" aria-label="About sections"><a href="#about-official">Official forecast</a><a href="#about-emergency">Emergencies</a><a href="#about-terms">Terms &amp; disclaimer</a><a href="#about-privacy">Privacy</a><a href="#about-guidelines">Community guidelines</a></nav></div></section>
 <div class="about">
-<section class="band" id="about-official"><div class="wrap"><h2>AVYWATCH and the official forecast</h2>
-  <p>The official avalanche forecast for the Central Oregon Cascades is issued by the Central Oregon Avalanche Center and published at <a href="https://www.avalanche.org">avalanche.org</a>. AVYWATCH is an independent tool. Always read the official forecast before going into avalanche terrain. If anything on AVYWATCH differs from the official forecast, follow the official forecast.</p></div></section>
+<section class="band" id="about-official"><div class="wrap"><h2>AVYWATCH and the official forecasts</h2>
+  <p>Oregon's official avalanche forecasts are issued by the Central Oregon Avalanche Center, the Northwest Avalanche Center (Mt Hood), the Wallowa Avalanche Center and the Southern Oregon Avalanche Info Exchange, and published at <a href="https://www.avalanche.org">avalanche.org</a>. AVYWATCH is an independent tool. Always read the official forecast before going into avalanche terrain. If anything on AVYWATCH differs from the official forecast, follow the official forecast.</p></div></section>
 <section class="band alt" id="about-emergency"><div class="wrap"><h2>Emergencies</h2>
   <p class="sos">Call 911. In Oregon, 911 dispatch coordinates county search and rescue.</p>
   <p>If someone in your party is buried, start companion rescue immediately: you are their best chance. See <a href="#learn-rescue">Gear &amp; companion rescue</a>.</p></div></section>
@@ -359,6 +374,6 @@
 </main>
 
 <div id="lbox" hidden role="dialog" aria-label="Image" style="position:fixed;inset:0;z-index:50;background:rgba(10,16,22,.85);display:grid;place-items:center;padding:20px;cursor:zoom-out"><img id="lbimg" alt="" style="max-width:100%;max-height:100%;border-radius:10px"></div>
-<footer><div class="wrap">AVYWATCH is an independent tool and is not the official avalanche forecast. Forecast data: Central Oregon Avalanche Center via avalanche.org. Weather: National Weather Service. Always check the official forecast at <a href="https://www.avalanche.org">avalanche.org</a> before going into avalanche terrain, and get avalanche training. <a href="#about">About &amp; safety</a> · <a href="#about-terms">Terms</a> · <a href="#about-privacy">Privacy</a> · <a href="#about-guidelines">Community guidelines</a> · Emergency: call 911</div></footer>
+<footer><div class="wrap">AVYWATCH is an independent tool and is not the official avalanche forecast. Forecast data: Central Oregon Avalanche Center, Northwest Avalanche Center, Wallowa Avalanche Center and Southern Oregon Avalanche Info Exchange, via avalanche.org. Weather: National Weather Service. Always check the official forecast at <a href="https://www.avalanche.org">avalanche.org</a> before going into avalanche terrain, and get avalanche training. <a href="#about">About &amp; safety</a> · <a href="#about-terms">Terms</a> · <a href="#about-privacy">Privacy</a> · <a href="#about-guidelines">Community guidelines</a> · Emergency: call 911</div></footer>
 </body>
 </html>
