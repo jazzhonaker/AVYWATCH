@@ -8,7 +8,8 @@ import { initObservations, setActive as setObsActive, setZoneOptions } from './o
 import { initAccount, renderProfile } from './account.js';
 import { initCommunity, showCommunity, setZoneOptionsCommunity } from './community.js';
 import { initReports, initReview, renderReview, loadBadges } from './certs.js';
-import { initMessages, showMessages } from './messages.js';
+import { initMessages, showMessages, unreadCount } from './messages.js';
+import { initFriends, showFriends, requestCount } from './friends.js';
 import { initPlan, showPlan, setPlanDay } from './plan.js';
 import { rose, scale, sceneArt } from './draw.js';
 import { showWeather, setDiscussion } from './weather.js';
@@ -78,27 +79,31 @@ async function start() {
 }
 
 // ---------- Pages ----------
-const VIEWS = { f: 'vF', n: 'vN', w: 'vW', o: 'vO', l: 'vL', c: 'vC', a: 'vA', p: 'vP', r: 'vR', m: 'vM' };
+const VIEWS = { f: 'vF', n: 'vN', w: 'vW', o: 'vO', l: 'vL', c: 'vC', a: 'vA', p: 'vP', r: 'vR' };
 let view = null;
 function route() {
   const h = location.hash.slice(1);
-  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h === 'plan' ? 'n' : h.startsWith('obs') ? 'o' : (h === 'community' || h.startsWith('g-')) ? 'c' : (h === 'profile' || h.startsWith('p-')) ? 'p' : h === 'review' ? 'r' : (h === 'messages' || h.startsWith('m-')) ? 'm' : 'f';
+  const v = h.startsWith('learn') ? 'l' : h.startsWith('about') ? 'a' : h === 'weather' ? 'w' : h === 'plan' ? 'n' : h.startsWith('obs') ? 'o' : (h === 'community' || h.startsWith('g-') || h === 'messages' || h.startsWith('m-') || h === 'friends') ? 'c' : (h === 'profile' || h.startsWith('p-')) ? 'p' : h === 'review' ? 'r' : 'f';
   const prev = view; view = v;
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
-  const key = { f: 'forecast', n: 'plan', w: 'weather', o: 'obs', l: 'learn', c: 'community', a: 'about', p: 'profile', r: 'review', m: 'messages' }[v];
+  const key = { f: 'forecast', n: 'plan', w: 'weather', o: 'obs', l: 'learn', c: 'community', a: 'about', p: 'profile', r: 'review' }[v];
   $('mainnav').classList.remove('open'); $('menubtn').setAttribute('aria-expanded', 'false');
   document.querySelectorAll('nav[aria-label=Main] a').forEach((a) => a.toggleAttribute('aria-current', false));
   const cur = document.querySelector(`nav[aria-label=Main] a[href="#${key}"]`); if (cur && (v !== 'p' || h === 'profile')) cur.setAttribute('aria-current', 'page');
   if (v === 'o' || v === 'f' || v === 'n') moveMap($(v === 'o' ? 'slotO' : v === 'n' ? 'slotP' : 'slotF'));
   if (prev === 'n' && v !== 'n') showPlan(false);
   if (v === 'n') showPlan(true);
-  showCommunity(v === 'c', h);
+  const cp = v !== 'c' ? '' : (h === 'messages' || h.startsWith('m-')) ? 'msgs' : h === 'friends' ? 'friends' : 'groups';
+  $('cpGroups').hidden = cp !== 'groups'; $('cpMsgs').hidden = cp !== 'msgs'; $('cpFriends').hidden = cp !== 'friends';
+  document.querySelectorAll('.ctabs a').forEach((a) => (a.dataset.cp === cp ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  showCommunity(cp === 'groups', h);
+  showFriends(cp === 'friends');
   if (prev === 'o' && v !== 'o') setObsActive(false);
   if (v === 'o' && prev !== 'o') setObsActive(true);
   if (v === 'w') showWeather();
   if (v === 'p') renderProfile();
   if (v === 'r') renderReview();
-  showMessages(v === 'm', h);
+  showMessages(cp === 'msgs', h);
   const el = h && h !== key && !h.startsWith('p-') && !h.startsWith('g-') && !h.startsWith('m-') && document.getElementById(h);
   requestAnimationFrame(() => (el ? el.scrollIntoView() : window.scrollTo(0, 0)));
 }
@@ -114,6 +119,8 @@ initPlan((d) => { day = d; document.querySelectorAll('.tabs button').forEach((x)
 $('menubtn').addEventListener('click', () => { const o = !$('mainnav').classList.contains('open'); $('mainnav').classList.toggle('open', o); $('menubtn').setAttribute('aria-expanded', String(o)); });
 initReports();
 initMessages();
+initFriends();
+document.addEventListener('avy-badges', () => { const n = unreadCount() + requestCount(); $('comN').textContent = n || ''; $('comN').hidden = !n; });
 initReview();
 initAuth();
 loadBadges();

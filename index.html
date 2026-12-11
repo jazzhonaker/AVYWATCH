@@ -14,7 +14,7 @@
 <header><div class="wrap">
   <a class="brand" href="#forecast"><svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bd5"/><stop offset="1" stop-color="#2f6fb0"/></linearGradient></defs><circle cx="26" cy="7" r="4" fill="#F7941E"/><path d="M1 27 12 7l6 10 4-5 11 15z" fill="url(#lg)"/><path d="M12 7l3.4 5.8-2 1.2-1.4-1.6-1.6 1.6-1.6-1z" fill="#fff"/></svg>AVYWATCH <small>Oregon</small></a>
   <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="mainnav"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Menu</span></button>
-  <nav aria-label="Main" id="mainnav"><a href="#forecast">Forecast</a><a href="#plan">Plan a trip</a><a href="#weather">Weather</a><a href="#obs">Observations</a><a href="#community">Community</a><a href="#learn">Avalanche info</a><a href="#about">About &amp; safety</a><a href="#review" id="revLink" hidden>Review <span id="revN"></span></a><a href="#messages" id="msgLink" hidden>Messages <span class="nbadge" id="msgN" hidden></span></a><a href="#profile" class="me" id="meLink" hidden><span id="meAv"></span><span id="meTxt">Sign in</span></a></nav>
+  <nav aria-label="Main" id="mainnav"><a href="#forecast">Forecast</a><a href="#plan">Plan a trip</a><a href="#weather">Weather</a><a href="#obs">Observations</a><a href="#community">Community<span class="nbadge" id="comN" hidden></span></a><a href="#learn">Avalanche info</a><a href="#about">About &amp; safety</a><a href="#review" id="revLink" hidden>Review <span id="revN"></span></a><a href="#profile" class="me" id="meLink" hidden><span id="meAv"></span><span id="meTxt">Sign in</span></a></nav>
 </div></header>
 <div class="demo" id="srcbar">Forecasts from Oregon's avalanche centers via <a href="https://www.avalanche.org">avalanche.org</a>. Always read the official forecast before going into avalanche terrain.</div>
 
@@ -179,9 +179,6 @@
 <section class="band" style="padding-top:0"><div class="wrap" id="pbody"><p class="mute" style="padding-top:100px">Loading profile…</p></div></section>
 </main>
 
-<main id="vM" hidden><section class="band"><div class="wrap">
-<div class="mwrap" id="mwrap"><aside class="card mside"><h3 style="margin:0 0 8px">Conversations</h3><nav class="glist" id="mlist" aria-label="Conversations"></nav></aside><div id="mmain"><p class="mute">Loading…</p></div></div>
-</div></section></main>
 
 <main id="vR" hidden><section class="band"><div class="wrap">
 <h1>Review</h1><p class="mute lead">Moderator tools: check certification proofs and handle reported content.</p>
@@ -207,8 +204,13 @@
   <div class="small mute" id="sstat" role="status"></div></form></div>
 
 <main id="vC" hidden>
-<section class="band scene" style="padding-bottom:0"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap" style="padding-bottom:90px"><h1>Community</h1><p class="mute lead">Talk conditions, plan trips and find partners. Never travel in avalanche terrain alone.</p></div></section>
-<section class="band" style="padding-top:0;margin-top:-50px;position:relative"><div class="wrap cgrid">
+<section class="band scene" style="padding-bottom:0"><svg class="sc" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true"></svg><div class="wrap" style="padding-bottom:90px"><h1>Community</h1><p class="mute lead">Talk conditions, plan trips and find partners. Never travel in avalanche terrain alone.</p>
+  <nav class="ctabs" aria-label="Community sections"><a href="#community" data-cp="groups">Communities</a><a href="#messages" data-cp="msgs">Messages<span class="nbadge" id="msgN" hidden></span></a><a href="#friends" data-cp="friends">Friends<span class="nbadge" id="frN" hidden></span></a></nav></div></section>
+<section class="band" id="cpMsgs" hidden style="padding-top:0;margin-top:-50px;position:relative"><div class="wrap">
+<div class="mwrap" id="mwrap"><aside class="card mside"><h3 style="margin:0 0 8px">Conversations</h3><nav class="glist" id="mlist" aria-label="Conversations"></nav></aside><div id="mmain"><p class="mute">Loading…</p></div></div>
+</div></section>
+<section class="band" id="cpFriends" hidden style="padding-top:0;margin-top:-50px;position:relative"><div class="wrap" id="fmain"><p class="mute">Loading…</p></div></section>
+<section class="band" id="cpGroups" style="padding-top:0;margin-top:-50px;position:relative"><div class="wrap cgrid">
   <aside style="display:grid;gap:16px">
     <div class="card"><div class="seg" id="gtabs" role="group" aria-label="Which communities" style="margin-bottom:12px"></div><nav class="glist" id="glist" aria-label="Communities"></nav>
       <button class="ghost" id="gnew" type="button" style="width:100%;margin-top:10px">Create a community</button>
